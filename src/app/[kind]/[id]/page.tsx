@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { itemDetail, itemNeighbors } from '@/lib/server/content/catalog';
 import { parseKind, titles } from '@/lib/server/content/catalog-input';
 import { ContentBlock, name, object } from '@/components/reference';
-import { ItemFacts } from '@/components/item-facts';
+import { ItemFacts, isTamilExplanation } from '@/components/item-facts';
 import { grammarComparisons } from '@/lib/server/content/study.mjs';
 import { db } from '@/lib/server/db';
 import { Comparisons } from '@/components/study-content';
@@ -23,7 +23,7 @@ export default async function Detail({params}: {params: Promise<{kind: string; i
   const completion=await studyStatus(db,LOCAL_USER_ID,id);
   const contexts=kind==='vocabulary'?await savedContexts(db,LOCAL_USER_ID,id):[];
   const english = item.contentLinks.find(({content}) => content.kind === 'explanation' && content.status === 'approved' && object(content.payloadJson).kind === 'generatedEnglishExplanation')?.content;
-  const otherReferences = item.contentLinks.filter(({content}) => content.id !== english?.id);
+  const otherReferences = item.contentLinks.filter(({content}) => content.id !== english?.id && !isTamilExplanation(content));
   const questions=otherReferences.filter(({content}) => content.kind==='question');
   // Highlights must use the English meaning actually shown (book or approved supplement), not the raw book field.
   const shownMeanings=item.kanji?resolveKanjiMeanings(item.contentLinks.map(({content})=>content),item.kanji.meaningsJson).meanings.flatMap(m=>m.split(/[\/;,]/).map(x=>x.trim()).filter(x=>/^[A-Za-z][A-Za-z' -]*$/.test(x))):undefined;

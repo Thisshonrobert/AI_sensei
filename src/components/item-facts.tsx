@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { VocabularyComponents } from './vocabulary-components';
 import type { itemDetail } from '@/lib/server/content/catalog';
 import { resolveKanjiMeanings } from '@/lib/server/content/kanji-meanings.mjs';
@@ -18,6 +19,23 @@ function KanjiMeanings({item}:{item:DetailItem}) {
       {supplement.sourceEntries.length > 0 && <details><summary>Meaning evidence</summary><Citations citations={supplement.sourceEntries}/></details>}</>}
   </dd></div>;
 }
+// AI-generated spoken-Tamil study aid (scripts/generate-tamil-grammar.mjs); always labelled, never book wording.
+export const isTamilExplanation=(content:{kind:string;status:string;payloadJson:Prisma.JsonValue})=>content.kind==='explanation' && content.status==='approved' && object(content.payloadJson).kind==='generatedTamilExplanation';
+function TamilLine({line,japanese}:{line:Prisma.JsonValue;japanese?:string}) {
+  const l=object(line);
+  return <div className="tamil-line">{japanese && <p lang="ja" className="japanese">{japanese}</p>}<p><strong>{text(l.tanglish)}</strong> <span lang="ta">({text(l.tamil)})</span></p><p className="muted">{text(l.english)}</p></div>;
+}
+function TamilExplanation({item}:{item:DetailItem}) {
+  const content=item.contentLinks.find(({content})=>isTamilExplanation(content))?.content;
+  if(!content)return null;
+  const p=object(content.payloadJson),equivalents=Array.isArray(p.equivalents)?p.equivalents:[];
+  return <div className="fact" data-tamil-explanation><dt>Tamil explanation</dt><dd><Origin origin={content.origin}/> <span className="badge generated" data-ai-addition>Added by AI</span>
+    <TamilLine line={p.meaning ?? null}/>
+    {equivalents.length>0 && <><p className="field-label">Say it in Tamil</p>{equivalents.map((e,i)=><TamilLine key={i} line={e}/>)}</>}
+    {text(p.note) && <p>{text(p.note)}</p>}
+    {p.example && <><p className="field-label">Example</p><TamilLine line={p.example} japanese={text(object(p.example).japanese)}/></>}
+  </dd></div>;
+}
 export function ItemFacts({item}:{item:DetailItem}) {
   const v=item.vocabulary,k=item.kanji,g=item.grammar;
   const english=item.contentLinks.find(({content}) => content.kind==='explanation' && content.status==='approved' && object(content.payloadJson).kind==='generatedEnglishExplanation')?.content;
@@ -28,6 +46,7 @@ export function ItemFacts({item}:{item:DetailItem}) {
       {g && <>{g.explanationJa && <Fact label="Japanese explanation" value={g.explanationJa}/>}
         {g.explanationEn ? <Fact label="English explanation" value={g.explanationEn}/> : english ? <div className="fact" data-english-explanation><dt>English explanation</dt><dd><Origin origin={english.origin}/><p data-explanation-text>{text(object(english.payloadJson).translation)}</p></dd></div> : <Fact label="English explanation" value=""/>}
         <Fact label="Formation" value={Array.isArray(g.formationRulesJson) ? g.formationRulesJson.map(r => text(object(r).sourceWording) || text(object(r).label)).filter(Boolean).join('\n') : ''}/>
+        <TamilExplanation item={item}/>
       </>}
     </dl>
     {v && <section aria-label="Kanji in this word"><h3>Kanji in this word</h3><VocabularyComponents item={item}/></section>}
