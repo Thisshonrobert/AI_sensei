@@ -56,6 +56,13 @@ const points = items.map(({ id, canonicalKey, grammar: g, contentLinks }) => {
 
 const cache = JSON.parse(await readFile(CACHE, 'utf8').catch(() => '{}'));
 const save = async () => { await mkdir('private-data/generated', { recursive: true }); await writeFile(CACHE, JSON.stringify(cache, null, 1)); };
+// --export N: write the missing points as N batch files so agents can draft them offline.
+if (arg('--export')) {
+  const todo = points.filter(p => !cache[p.canonicalKey]), n = Number(arg('--export')), size = Math.ceil(todo.length / n);
+  await mkdir('private-data/generated', { recursive: true });
+  for (let i = 0; i < n; i++) await writeFile(`private-data/generated/tamil-input-${i + 1}.json`, JSON.stringify(todo.slice(i * size, (i + 1) * size).map(g => ({ ...g, existing: undefined })), null, 1));
+  console.log(`exported ${todo.length} points in ${n} files`); await db.$disconnect(); process.exit(0);
+}
 let generated = 0, failed = null;
 for (const g of points.filter(p => !cache[p.canonicalKey]).slice(0, limit)) {
   try {
@@ -68,9 +75,9 @@ for (const g of points.filter(p => !cache[p.canonicalKey]).slice(0, limit)) {
 
 let created = 0;
 if (apply) for (const g of points.filter(p => cache[p.canonicalKey] && !p.existing)) {
-  const { model, generatedAt, exampleFromBook, ...draft } = cache[g.canonicalKey];
+  const { provider = 'Gemini API', model, generatedAt, exampleFromBook, ...draft } = cache[g.canonicalKey];
   await db.content.create({ data: { id: randomUUID(), kind: 'explanation', origin: 'generated', status: 'approved', revision: 1,
-    payloadJson: { kind: KIND, addedBy: 'AI', ...draft, exampleFromBook, provenance: { provider: 'Gemini API', model, generatedAt },
+    payloadJson: { kind: KIND, addedBy: 'AI', ...draft, exampleFromBook, provenance: { provider, model, generatedAt },
       acceptance: 'Explicit learner request on 18 November 2026 for simple spoken-Tamil grammar explanations', reviewBasis: 'user_requested_ai_generation_not_human_checked',
       acceptedLimitations: ['AI-generated Tamil study aid; not from the textbook and not checked by a teacher.'] },
     items: { create: { itemId: g.id, role: 'support' } } } });
