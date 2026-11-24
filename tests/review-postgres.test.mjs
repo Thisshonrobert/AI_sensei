@@ -115,14 +115,14 @@ test('flexible study completion is idempotent and preserves scheduler and first-
   assert.equal(await db.card.count({where:{userId:u.id,itemId:c.itemId}}),1);
  }
 });
-async function coreContext(user,{context=true,meaning=true}={}) {
+async function coreContext(user,{context=true,meaning=true,secondExample=false}={}) {
  const index=glyphIndex++,glyph=String.fromCodePoint(0x4e10+index),sourceId=randomUUID();
  // Every synthetic kanji needs its own bare reading and a single-token English meaning,
  // so the choice builder can assemble decoys that share no token with the correct option.
  const kun=['ためす','たがやす','たよる','たずさわる','たまう','たおれる'][index%6];
  const label=['appetite','breath','curiosity','dignity','effort','fortune','gratitude','horizon','instinct','justice','kindness','liberty','mercy','notion','order','patience','quiet','respect','silence','trust','unity','valor','wisdom','zeal'][index%24];
  await db.source.create({data:{id:sourceId,title:'Synthetic core kanji',edition:'test',sourceType:'book',language:'ja'}});
- const raw={source_record_key:'core',character:glyph,meanings:meaning?[label]:[],on_readings:['シ'],kun_readings:meaning?[kun]:[],examples:[],example_words:context?[{word:`${glyph}験`,reading:'しけん',meanings:['source context sense'],source_pdf_pages:[1]}]:[],source_pdf_pages:[1],source_printed_pages:['1'],review_status:'unreviewed',issues:[]};
+ const raw={source_record_key:'core',character:glyph,meanings:meaning?[label]:[],on_readings:['シ'],kun_readings:meaning?[kun]:[],examples:[],example_words:context?[{word:`${glyph}験`,reading:'しけん',meanings:['source context sense'],source_pdf_pages:[1]},...(secondExample?[{word:`${glyph}語`,reading:'しご',meanings:['second source sense'],source_pdf_pages:[1]}]:[])]:[],source_pdf_pages:[1],source_printed_pages:['1'],review_status:'unreviewed',issues:[]};
  const batch=await db.importBatch.create({data:{sourceId,fileHash:randomUUID(),pageRangeJson:{},extractorVersion:'fixture',schemaVersion:1,status:'draft',stagedJson:{content_type:'kanji',source:{edition:'test'},entries:[raw],lesson_questions:[],exercise_passages:[]},validationErrorsJson:[]}});
  const selection={batchId:batch.id,records:[{recordKey:'core',family:'entry',identityVerified:true,sourceVerified:true,printedPage:'1',pdfPageIndex:0,match:{mode:'create',canonicalKey:glyph},typed:{glyph,meaningsJson:raw.meanings,onReadingsJson:['シ'],kunReadingsJson:raw.kun_readings,notes:null},fieldPresence:{meanings:meaning?'supplied':'not_supplied'},fieldOrigins:{},citations:[],kanjiLinks:[]}]};
  const preview=await previewPromotion(db,selection);await recordApproval(db,selection,'core',preview.records[0].confirmationToken,'synthetic-test');await promote(db,selection);
@@ -337,14 +337,23 @@ test('a kanji meaning success never propagates scheduler state to other cards', 
  const u=await fixture({count:1,studied:false});
  // A second core kanji supplies the decoy forms; it stays unstudied, so its card state must not move.
  await coreContext(u);
- const itemId=await coreContext(u);
+ const itemId=await coreContext(u,{secondExample:true});
  await reviews.markStudied(db,u.id,itemId,now);
  const others=await db.card.findMany({where:{userId:u.id,itemId:{not:itemId}},orderBy:{id:'asc'}});
  const s=await startSession(db,u.id,{now});const v=await sessionView(db,u.id,s.id,now);
  assert.equal(v.card.objective,'kanji_meaning');
  const card=await db.card.findUnique({where:{id:v.card.id}});
+ assert.equal(v.study,undefined);
  const input=choiceInput(v,card);
- await commitResponse(db,u.id,input,now);await rate(db,u.id,{...input,rating:3,components:{}},now);
+ const committed=await commitResponse(db,u.id,input,now);
+ assert.ok(committed.view.study.readings.kun.length);
+ assert.equal(committed.view.answer.meaning,card.answerSpecJson.meaning);
+ assert.deepEqual(committed.view.study.wordExamples,[
+  {word:`${v.card.prompt.text}験`,reading:'しけん',meaning:'source context sense'},
+  {word:`${v.card.prompt.text}語`,reading:'しご',meaning:'second source sense'},
+ ]);
+ assert.deepEqual((await resumeSession(db,u.id,s.id,now)).study.wordExamples,committed.view.study.wordExamples);
+ await rate(db,u.id,{...input,rating:3,components:{}},now);
  const after=await db.card.findMany({where:{userId:u.id,itemId:{not:itemId}},orderBy:{id:'asc'}});
  assert.deepEqual(after.map(c=>[c.id,c.stateVersion,c.fsrsStateJson,c.dueAt]),others.map(c=>[c.id,c.stateVersion,c.fsrsStateJson,c.dueAt]));
 });

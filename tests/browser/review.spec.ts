@@ -127,6 +127,49 @@ test('a committed choice is its own rating: correct advances silently as Good, w
  expect(await page.locator('body').evaluate(el=>el.scrollWidth<=window.innerWidth)).toBe(true);
 });
 
+for(const correct of [true,false]){
+ test(`kanji reveals the flashcard after a ${correct?'correct':'wrong'} choice and saves on Next`,async({page})=>{
+  const session={sessionId:'kanji-review',status:'active',total:1,completed:0,timeBudgetMinutes:30,used:{},limits:{}};
+  const card={id:'kanji-card',objective:'kanji_meaning',stateVersion:0,prompt:{text:'述',cue:'Choose the reading and meaning.'}};
+  const choices=[{id:'correct-choice',reading:'じゅつ',meaning:'mention'},{id:'wrong-choice',reading:'げき',meaning:'attack'}];
+  const question={...session,card,recall:{format:'kanji_meaning',fingerprint:'test',choices}};
+  let committed:unknown;
+  const ratings:number[]=[];
+  await page.route('**/api/review',async route=>{
+   const data=route.request().postDataJSON();
+   if(data?.action==='respond'){
+    committed={...session,card,attempt:{clientEventId:data.clientEventId,answer:data.answer,grader:'objective',components:{correct}},
+     answer:{reading:'じゅつ',meaning:'mention'},
+     study:{readings:{on:['ジュツ'],kun:['の.べる']},wordExamples:[
+      {word:'述べる',reading:'のべる',meaning:'state'},
+      {word:'記述',reading:'きじゅつ',meaning:'description'},
+     ]}};
+    await route.fulfill({json:{view:committed}});
+   }else if(data?.action==='rate'){
+    ratings.push(data.rating);
+    await route.fulfill({json:{rating:data.rating,view:{...session,completed:1,card:null}}});
+   }else await route.fulfill({json:committed||question});
+  });
+  await page.goto('/review');
+  const flashcard=page.getByTestId('kanji-flashcard');
+  await expect(flashcard).toHaveCount(0);
+  await page.getByText(correct?'mention':'attack',{exact:true}).click();
+  await page.getByRole('button',{name:'Commit choice and reveal'}).click();
+  await expect(page.getByTestId('objective-feedback')).toContainText(correct?'Correct.':'Incorrect.');
+  for(const text of ['mention','じゅつ','ジュツ','の.べる','述べる','のべる','state','記述','きじゅつ','description']){
+   await expect(flashcard).toContainText(text);
+  }
+  await page.reload();
+  await expect(flashcard).toBeVisible();
+  expect(ratings).toEqual([]);
+  if(correct)await page.getByRole('button',{name:'Next card',exact:true}).click();
+  else await page.keyboard.press('Space');
+  await expect(flashcard).toHaveCount(0);
+  await expect(page.getByText('This session is finished.',{exact:false})).toBeVisible();
+  expect(ratings).toEqual([correct?3:1]);
+ });
+}
+
 test('daily dashboard, stored grammar comparisons and explicit selected-text lookup',async({page})=>{
  test.skip(!process.env.REVIEW_BROWSER_TEST,'Requires synthetic database');
  await page.route('https://**/*',route=>route.abort());

@@ -1,11 +1,40 @@
 import { z } from 'zod';
 import { savedContexts } from '../generation/service.mjs';
+import { isEnglishGloss } from './kanji-meanings.mjs';
 const uuid=z.string().uuid();
 export const comparisonSchema=z.object({explanationType:z.literal('grammar_comparison'),grammarItemIds:z.array(uuid).length(2),difference:z.string().trim().min(1).max(4000),examples:z.array(z.object({grammarItemId:uuid,contentId:uuid})).length(2)}).passthrough().refine(p=>new Set(p.grammarItemIds).size===2&&new Set(p.examples.map(e=>e.grammarItemId)).size===2&&p.examples.every(e=>p.grammarItemIds.includes(e.grammarItemId)));
 const sources={where:{verificationStatus:'verified'},take:12,select:{id:true,sourceId:true,printedPage:true,source:{select:{title:true,sourceType:true}}}};
 const contentSelect={id:true,origin:true,kind:true,status:true,payloadJson:true,sourceEntries:sources};
 const text=v=>typeof v==='string'?v:'';
 const words=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'):[];
+const verifiedCurrent={verificationStatus:'verified',successor:null};
+export async function kanjiExampleWords(tx,itemId) {
+ const entries=await tx.sourceEntry.findMany({where:{itemId,curriculumRole:'core_kanji',...verifiedCurrent},select:{originalPayloadJson:true},orderBy:{revision:'desc'},take:5});
+ for(const entry of entries) {
+  const exampleWords=entry.originalPayloadJson?.example_words;
+  if(!Array.isArray(exampleWords))continue;
+  const usable=exampleWords.filter(word=>word&&typeof word.word==='string'&&word.word.trim()).map(word=>({word:word.word,reading:text(word.reading),meaning:words(word.meanings).filter(isEnglishGloss).join('; ')}));
+  if(usable.length)return usable;
+ }
+ return [];
+}
+async function flashcardWords(db,itemId,glyph){
+ const examples=new Map();
+ for(const entry of await kanjiExampleWords(db,itemId)){
+  if(entry.word.includes(glyph)&&entry.reading.trim()&&entry.meaning&&!examples.has(entry.word))examples.set(entry.word,entry);
+  if(examples.size===2)return [...examples.values()];
+ }
+ const vocabulary=await db.vocabulary.findMany({
+  where:{writtenForm:{contains:glyph,notIn:[...examples.keys()]},item:{status:'approved',sourceEntries:{some:verifiedCurrent}}},
+  select:{writtenForm:true,reading:true,meaningEn:true},
+  orderBy:[{writtenForm:'asc'},{itemId:'asc'}],take:12,
+ });
+ for(const {writtenForm:word,reading,meaningEn:meaning} of vocabulary){
+  if(reading.trim()&&isEnglishGloss(meaning)&&!examples.has(word))examples.set(word,{word,reading,meaning});
+  if(examples.size===2)break;
+ }
+ return [...examples.values()];
+}
 function example(c){const p=c.payloadJson;return {id:c.id,japanese:text(p.japanese),reading:text(p.reading),translation:text(p.translation),origin:c.origin,sources:c.sourceEntries};}
 export async function grammarComparisons(db,itemId){
  const candidates=await db.content.findMany({where:{kind:'explanation',status:'approved',successor:null,items:{some:{itemId}},payloadJson:{path:['explanationType'],equals:'grammar_comparison'}},take:10,orderBy:{id:'asc'},select:{...contentSelect,items:{select:{itemId:true}}}});
@@ -22,14 +51,17 @@ export async function grammarComparisons(db,itemId){
  return results;
 }
 export async function studyContent(db,card){
- const item=await db.item.findFirst({where:{id:card.itemId,status:'approved'},select:{kind:true,revision:true,vocabulary:{select:{usageJson:true}},kanji:{select:{onReadingsJson:true,kunReadingsJson:true}},grammar:{select:{formationRulesJson:true,explanationEn:true,explanationJa:true}},contentLinks:{where:{content:{status:'approved',successor:null,kind:{in:['sentence','explanation']}}},take:20,orderBy:{contentId:'asc'},select:{content:{select:contentSelect}}},sourceEntries:sources}});
+ const item=await db.item.findFirst({where:{id:card.itemId,status:'approved'},select:{kind:true,revision:true,vocabulary:{select:{usageJson:true}},kanji:{select:{glyph:true,onReadingsJson:true,kunReadingsJson:true}},grammar:{select:{formationRulesJson:true,explanationEn:true,explanationJa:true}},contentLinks:{where:{content:{status:'approved',successor:null,kind:{in:['sentence','explanation']}}},take:20,orderBy:{contentId:'asc'},select:{content:{select:contentSelect}}},sourceEntries:sources}});
  if(!item)return null;
  const pinned=Number.isInteger(card.promptSpecJson.itemRevision)?await db.itemRevision.findUnique({where:{itemId_revision:{itemId:card.itemId,revision:card.promptSpecJson.itemRevision}},select:{typedJson:true,fieldOriginsJson:true}}):null;
  const typed=pinned?.typedJson||{};
  const examples=item.contentLinks.filter(l=>l.content.kind==='sentence'&&text(l.content.payloadJson.japanese)).slice(0,6).map(l=>example(l.content));
  const result={examples,sources:item.sourceEntries};
  if(card.userId&&item.vocabulary)result.savedContexts=await savedContexts(db,card.userId,card.itemId);
- if(item.kanji)result.readings={on:words(typed.onReadingsJson),kun:words(typed.kunReadingsJson)};
+ if(item.kanji){
+  result.readings={on:words(typed.onReadingsJson??item.kanji.onReadingsJson),kun:words(typed.kunReadingsJson??item.kanji.kunReadingsJson)};
+  if(card.objective==='kanji_meaning')result.wordExamples=await flashcardWords(db,card.itemId,item.kanji.glyph);
+ }
  if(item.grammar){
   const question=card.contentId?await db.content.findFirst({where:{id:card.contentId,status:'approved',kind:'question'},select:contentSelect}):null;
   const authored=question?await db.content.findFirst({where:{parentContentId:question.id,kind:'explanation',status:'approved',successor:null},orderBy:{id:'asc'},select:contentSelect}):null;

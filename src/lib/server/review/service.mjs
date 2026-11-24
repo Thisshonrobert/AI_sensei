@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { configuration, initialState, schedule, effectiveRating, studyDay, nextStudyDay } from './scheduler.mjs';
 import { hasIdleGap, sessionElapsedMs } from './timing.mjs';
 import { buildGrammarChoices, buildKanjiMeaningChoices, buildKanjiReadingChoices, buildVocabChoices } from './choices.mjs';
-import { studyContent } from '../content/study.mjs';
+import { kanjiExampleWords, studyContent } from '../content/study.mjs';
 import { isEnglishGloss, isKanjiMeaningSupplement, resolveKanjiMeanings } from '../content/kanji-meanings.mjs';
 import { localDictionary } from '../generation/dictionary.mjs';
 import { activitySummary,summarizeActivity } from './activity.mjs';
@@ -42,16 +42,6 @@ const strings=value=>Array.isArray(value)?value.filter(x=>typeof x==='string'&&x
 const evidenceWhere={verificationStatus:'verified',successor:null};
 let reviewDictionaryPromise;
 function reviewDictionary(){return reviewDictionaryPromise||=localDictionary();}
-async function kanjiExampleWords(tx,itemId) {
- const entries=await tx.sourceEntry.findMany({where:{itemId,curriculumRole:'core_kanji',...evidenceWhere},select:{originalPayloadJson:true},orderBy:{revision:'desc'},take:5});
- for(const entry of entries) {
-  const words=entry.originalPayloadJson?.example_words;
-  if(!Array.isArray(words))continue;
-  const usable=words.filter(word=>word&&typeof word.word==='string'&&word.word.trim()).map(word=>({word:word.word,reading:typeof word.reading==='string'?word.reading:''}));
-  if(usable.length)return usable;
- }
- return [];
-}
 const wordKey=(writing,reading)=>createHash('sha256').update(JSON.stringify([writing.normalize('NFC'),reading.normalize('NFC')])).digest('hex');
 async function addCard(tx,user,item,objective,prompt,answer,now,extra={}) {
  // 'retired' rows are inert evidence history; the only writer is the A6 retirement script for the
@@ -225,8 +215,7 @@ function feedbackComponents(feedback) {
  for(const key of ['correct','readingCorrect','meaningCorrect'])if(typeof feedback?.[key]==='boolean')result[key]=feedback[key];
  return Object.keys(result).length?result:undefined;
 }
-function chosenChoice(attempt) {
- const id=attempt.answerJson?.choiceId;
+function chosenChoice(attempt,id=attempt.answerJson?.choiceId) {
  const choices=attempt.promptSnapshotJson?.choices;
  if(!id||!Array.isArray(choices))return undefined;
  const choice=choices.find(item=>item?.id===id);
@@ -337,7 +326,9 @@ async function viewInTransaction(tx,user,session,now,{choices=false}={}) {
    recall:choiceSet?{format:choiceSet.format,fingerprint:choiceSet.fingerprint,choices:choiceSet.choices.map(({id,reading,meaning})=>({id,...(reading?{reading}:{}),...(meaning?{meaning}:{})}))}:null,
    ...(attempt?{
     attempt:{clientEventId:attempt.clientEventId,answer:attempt.answerJson,readingMatch:attempt.feedbackJson.readingMatch,grader:attempt.grader,components:feedbackComponents(attempt.feedbackJson),choice:chosenChoice(attempt)},
-    answer:card.answerSpecJson,
+    answer:card.objective==='kanji_meaning'
+     ?{...card.answerSpecJson,reading:chosenChoice(attempt,attempt.promptSnapshotJson?.correctChoiceId??null)?.reading??card.answerSpecJson.reading}
+     :card.answerSpecJson,
     study:await studyContent(tx,card),
    }:{}),
   };
