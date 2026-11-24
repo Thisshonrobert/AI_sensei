@@ -36,13 +36,14 @@ try {
     }catch(e){failed=e.code||'provider';break;}
   }
   if(neon && !process.argv.includes('--apply')) {console.log(JSON.stringify({target:'neon',eligible:items.length,matchingDrafts:items.filter(current).length}));process.exitCode=0;}
-  for(const x of (neon&&!process.argv.includes('--apply')?[]:items.filter(current))){
+  const writes=(neon&&!process.argv.includes('--apply')?[]:items.filter(current));
+  for(let offset=0;offset<writes.length;offset+=10) await Promise.all(writes.slice(offset,offset+10).map(async x=>{
     const value=cache[x.id];
     const exists=x.contentLinks.some(l=>{const p=l.content.payloadJson;return p?.kind==='generatedKanjiConnection'&&p.itemRevision===x.revision&&p.word===value.word&&p.reading===value.reading;});
-    if(exists)continue;
+    if(exists)return;
     await db.content.create({data:{id:randomUUID(),kind:'explanation',origin:'generated',status:'draft',revision:1,payloadJson:{kind:'generatedKanjiConnection',itemRevision:x.revision,word:value.word,reading:value.reading,explanation:value.explanation,addedBy:'AI',provenance:{provider:'Gemini API',model:value.model},reviewBasis:'unreviewed_ai_memory_aid'},items:{create:{itemId:x.id,role:'support'}}}});
     created++;
-  }
+  }));
   console.log(JSON.stringify({eligible:items.length,withoutKanji:all.length-items.length,cached:items.filter(current).length,generated,created,failed}));
   if(failed)process.exitCode=1;
 }finally{await db.$disconnect();}

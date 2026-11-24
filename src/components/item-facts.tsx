@@ -52,6 +52,6 @@ export function ItemFacts({item}:{item:DetailItem}) {
         <TamilExplanation item={item}/>
       </>}
     </dl>
-    {v && <section aria-label="Kanji in this word"><h3>Kanji in this word</h3><VocabularyComponents item={item}/>{connection && <aside className="kanji-connection"><h4>How the kanji connect</h4><p>{connection}</p><small>{generatedConnection ? 'AI-generated memory aid; not independently verified. ' : 'Memory aid. '}Not a historical origin.</small></aside>}</section>}
+    {v && <section aria-label="Kanji in this word"><h3>Kanji in this word</h3><VocabularyComponents item={item}/>{connection && <aside className="kanji-connection"><h4>How the kanji connect</h4><p>{connection}</p>{generatedConnection && <small>AI-generated</small>}</aside>}</section>}
   </>;
 }
