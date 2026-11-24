@@ -27,3 +27,9 @@ The [official project documentation](https://www.edrdg.org/jmdict/j_jmdict.html)
 **Refresh at least once each month**, and before use if the reader says the update is overdue. The screen shows installation date; metadata also records source Last-Modified, SHA-256, entry count and transformation. The updater requires internet; reading an installed dictionary and stored reviews do not. Deployment/packaging must separately include this ignored dictionary storage or run installation locally; Git and Next.js application output do not bundle it.
 
 The 10 October 2026 installation contains 218,880 entries, sourced from the official file with Last-Modified 9 October 2026. That count is an installation check, not coverage or contextual-language verification. JMdict/IPADIC can omit words, split compounds, offer obsolete/rare alternatives, or misanalyse names and constructions. Synthetic tests verify structural behavior and state boundaries; human Japanese review remains necessary.
+
+## Kunyomi on kanji review cards
+
+After an answer is committed, kanji review shows the stored kunyomi when available. Otherwise it uses the bundled KANJIDIC2 kunyomi reference and labels it on the card. The reference is adapted from KANJIDIC2, © James William Breen and the Electronic Dictionary Research and Development Group, under CC BY-SA 4.0. The projection contains only Japanese kun readings, with duplicates removed. [KANJIDIC2 project](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) · [EDRDG licence](https://www.edrdg.org/edrdg/licence.html)
+
+Check the source monthly. When a new edition is available, download [KANJIDIC2 XML](https://www.edrdg.org/pub/Nihongo/kanjidic2.xml.gz) to `private-data/dictionary-kanji/kanjidic2.xml.gz`. Regenerate the tracked reference with `rtk proxy node scripts/update-kanjidic-kunyomi.mjs` and run the study-content tests before shipping the update.

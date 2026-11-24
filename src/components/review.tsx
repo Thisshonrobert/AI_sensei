@@ -17,7 +17,11 @@ function KanjiFlashcard({answer,study}: {answer:Answer;study?:StudyContent|null}
   {answer.meaning&&<p data-field="meaning"><strong>English meaning</strong><br/>{answer.meaning}</p>}
   {answer.reading&&<p><strong>Answer reading</strong><br/><span lang="ja" className="japanese">{answer.reading}</span></p>}
   {!!readings?.on.length&&<p><strong>Onyomi</strong><br/><span lang="ja" className="japanese">{readings.on.join('、')}</span></p>}
-  {!!readings?.kun.length&&<p><strong>Kunyomi</strong><br/><span lang="ja" className="japanese">{readings.kun.join('、')}</span></p>}
+  <p><strong>Kunyomi</strong><br/>{readings?.kun.length
+   ? <span lang="ja" className="japanese">{readings.kun.join('、')}</span>
+   : <span className="muted">No kunyomi recorded</span>}
+   {readings?.kunSource==='kanjidic2'&&<> · <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a></>}
+  </p>
   {!!study?.wordExamples?.length&&<><h3>Example words</h3><ul>{study.wordExamples.map(({word,reading,meaning})=><li key={word}><span lang="ja" className="japanese">{word}（{reading}）</span> · {meaning}</li>)}</ul></>}
  </section>;
 }

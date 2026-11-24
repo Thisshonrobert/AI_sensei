@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { savedContexts } from '../generation/service.mjs';
-import { isEnglishGloss } from './kanji-meanings.mjs';
+import { exampleGloss, exampleMeaningSupplement, exampleWordKey, exampleWordMeanings } from './example-word-meanings.mjs';
+import kanjidic from './kanjidic-kunyomi.json' with { type: 'json' };
 const uuid=z.string().uuid();
 export const comparisonSchema=z.object({explanationType:z.literal('grammar_comparison'),grammarItemIds:z.array(uuid).length(2),difference:z.string().trim().min(1).max(4000),examples:z.array(z.object({grammarItemId:uuid,contentId:uuid})).length(2)}).passthrough().refine(p=>new Set(p.grammarItemIds).size===2&&new Set(p.examples.map(e=>e.grammarItemId)).size===2&&p.examples.every(e=>p.grammarItemIds.includes(e.grammarItemId)));
 const sources={where:{verificationStatus:'verified'},take:12,select:{id:true,sourceId:true,printedPage:true,source:{select:{title:true,sourceType:true}}}};
@@ -13,24 +14,41 @@ export async function kanjiExampleWords(tx,itemId) {
  for(const entry of entries) {
   const exampleWords=entry.originalPayloadJson?.example_words;
   if(!Array.isArray(exampleWords))continue;
-  const usable=exampleWords.filter(word=>word&&typeof word.word==='string'&&word.word.trim()).map(word=>({word:word.word,reading:text(word.reading),meaning:words(word.meanings).filter(isEnglishGloss).join('; ')}));
+  const usable=exampleWords.filter(word=>word&&typeof word.word==='string'&&word.word.trim()).map(word=>({word:word.word,reading:text(word.reading),meaning:exampleGloss(word.translation)||exampleGloss(word.meanings)}));
   if(usable.length)return usable;
  }
  return [];
 }
 async function flashcardWords(db,itemId,glyph){
+ const sourceWords=(await kanjiExampleWords(db,itemId)).filter(entry=>entry.word.includes(glyph)&&entry.reading.trim());
+ const missing=sourceWords.filter(entry=>!entry.meaning);
+ const supplements=missing.length?await db.content.findMany({
+  where:{kind:'explanation',status:'approved',successor:null,items:{some:{itemId}},
+   OR:missing.map(({word})=>({payloadJson:{path:['originalJapanese'],equals:word}}))},
+  select:{kind:true,status:true,payloadJson:true},
+ }):[];
+ const resolved=sourceWords.map(entry=>{
+  if(entry.meaning)return entry;
+  const supplement=exampleMeaningSupplement(entry.word,entry.reading,supplements);
+  return {...entry,meaning:exampleGloss(supplement?.payloadJson.selectedMeanings)};
+ });
+ const exact=await exampleWordMeanings(db,resolved.filter(entry=>!entry.meaning));
  const examples=new Map();
- for(const entry of await kanjiExampleWords(db,itemId)){
-  if(entry.word.includes(glyph)&&entry.reading.trim()&&entry.meaning&&!examples.has(entry.word))examples.set(entry.word,entry);
+ for(const entry of resolved){
+  const meaning=entry.meaning||exact[exampleWordKey(entry.word,entry.reading)];
+  if(meaning&&!examples.has(entry.word))examples.set(entry.word,{...entry,meaning});
   if(examples.size===2)return [...examples.values()];
  }
  const vocabulary=await db.vocabulary.findMany({
   where:{writtenForm:{contains:glyph,notIn:[...examples.keys()]},item:{status:'approved',sourceEntries:{some:verifiedCurrent}}},
-  select:{writtenForm:true,reading:true,meaningEn:true},
+  select:{writtenForm:true,reading:true},
   orderBy:[{writtenForm:'asc'},{itemId:'asc'}],take:12,
  });
- for(const {writtenForm:word,reading,meaningEn:meaning} of vocabulary){
-  if(reading.trim()&&isEnglishGloss(meaning)&&!examples.has(word))examples.set(word,{word,reading,meaning});
+ const related=vocabulary.map(({writtenForm:word,reading})=>({word,reading}));
+ const meanings=await exampleWordMeanings(db,related);
+ for(const {word,reading} of related){
+  const meaning=meanings[exampleWordKey(word,reading)];
+  if(meaning&&!examples.has(word))examples.set(word,{word,reading,meaning});
   if(examples.size===2)break;
  }
  return [...examples.values()];
@@ -60,7 +78,15 @@ export async function studyContent(db,card){
  if(card.userId&&item.vocabulary)result.savedContexts=await savedContexts(db,card.userId,card.itemId);
  if(item.kanji){
   result.readings={on:words(typed.onReadingsJson??item.kanji.onReadingsJson),kun:words(typed.kunReadingsJson??item.kanji.kunReadingsJson)};
-  if(card.objective==='kanji_meaning')result.wordExamples=await flashcardWords(db,card.itemId,item.kanji.glyph);
+  if(card.objective==='kanji_meaning'){
+   if(!result.readings.kun.some(reading=>reading.trim())){
+    const current=words(item.kanji.kunReadingsJson).filter(reading=>reading.trim());
+    const reference=kanjidic.readings[item.kanji.glyph]??[];
+    result.readings={...result.readings,kun:current.length?current:reference,
+     ...(!current.length&&reference.length?{kunSource:'kanjidic2'}:{})};
+   }
+   result.wordExamples=await flashcardWords(db,card.itemId,item.kanji.glyph);
+  }
  }
  if(item.grammar){
   const question=card.contentId?await db.content.findFirst({where:{id:card.contentId,status:'approved',kind:'question'},select:contentSelect}):null;
