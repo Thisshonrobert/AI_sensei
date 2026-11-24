@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { VocabularyComponents } from './vocabulary-components';
 import type { itemDetail } from '@/lib/server/content/catalog';
 import { resolveKanjiMeanings } from '@/lib/server/content/kanji-meanings.mjs';
+import { kanjiConnection, connectionForItem } from '@/lib/server/content/kanji-connections.mjs';
 import { Citations, Fact, Origin, object, text } from './reference';
 
 type DetailItem = NonNullable<Awaited<ReturnType<typeof itemDetail>>>;
@@ -38,6 +39,8 @@ function TamilExplanation({item}:{item:DetailItem}) {
 }
 export function ItemFacts({item}:{item:DetailItem}) {
   const v=item.vocabulary,k=item.kanji,g=item.grammar;
+  const generatedConnection=connectionForItem(item,item.contentLinks.map(l=>l.content));
+  const connection=generatedConnection || (v ? kanjiConnection(v.writtenForm,v.reading) : null);
   const english=item.contentLinks.find(({content}) => content.kind==='explanation' && content.status==='approved' && object(content.payloadJson).kind==='generatedEnglishExplanation')?.content;
   return <>
     <dl className="facts">
@@ -49,6 +52,6 @@ export function ItemFacts({item}:{item:DetailItem}) {
         <TamilExplanation item={item}/>
       </>}
     </dl>
-    {v && <section aria-label="Kanji in this word"><h3>Kanji in this word</h3><VocabularyComponents item={item}/></section>}
+    {v && <section aria-label="Kanji in this word"><h3>Kanji in this word</h3><VocabularyComponents item={item}/>{connection && <aside className="kanji-connection"><h4>How the kanji connect</h4><p>{connection}</p><small>{generatedConnection ? 'AI-generated memory aid; not independently verified. ' : 'Memory aid. '}Not a historical origin.</small></aside>}</section>}
   </>;
 }

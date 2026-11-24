@@ -170,6 +170,10 @@ input::placeholder, textarea::placeholder { color: #626959; opacity: 1; }
 /* Illustrated study dashboard and shared landscape footer. */
 .vocabulary-kanji-tiles .component-glyph { display:inline-flex; align-items:center; justify-content:center; min-width:3.3rem; min-height:3.3rem; padding:.2rem .45rem; border:1px dashed #9345cf; color:#782ab2; line-height:1.2; text-decoration:none; }
 .vocabulary-kanji-tiles a.component-glyph:hover { background:#f6effc; }
+.kanji-connection { max-width: 42rem; margin: 1rem 0; padding: 1rem 1.25rem; border: 1px solid #d9d5ca; border-radius: 10px; background: #fffefa; }
+.kanji-connection h4 { margin: 0 0 .5rem; }
+.kanji-connection p { margin: 0 0 .5rem; line-height: 1.6; }
+.kanji-connection small { color: #646457; }
 .study-dashboard > .lead { margin-bottom:2rem; }
 .dashboard-start { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); gap:1.25rem; margin-bottom:1.25rem; }
 .dashboard-card { background:#fffefa; border:1px solid #d6d9d0; border-radius:17px; padding:1.4rem; min-width:0; }
