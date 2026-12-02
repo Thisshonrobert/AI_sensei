@@ -4,6 +4,8 @@ import { db } from '../db';
 import { type Kind, pageInput } from './catalog-input';
 import { resolveKanjiMeanings } from './kanji-meanings.mjs';
 import { exampleWordMeanings } from './example-word-meanings.mjs';
+import { kanjiReferencePayloads } from './wanikani-mnemonics';
+import { kanjiReferenceVocabulary, visualLookalikes, vocabularyForms } from './kanji-relations';
 
 export const sourceSelect = { id: true, title: true, edition: true, sourceType: true, language: true } satisfies Prisma.SourceSelect;
 // Only the linked record is included, never a book, batch or raw source payload.
@@ -92,6 +94,45 @@ export async function itemDetail(kind: Kind, id: string) {
   return { ...item, sourceEntries, linkedKanji, exampleMeanings };
 }
 export function isUuid(id: string) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id); }
+
+export async function kanjiRelatedItems(itemId: string, glyph: string, contents: CatalogContent[]) {
+  const lookalikes = visualLookalikes(glyph);
+  const [similar, candidates] = await Promise.all([
+    lookalikes.length ? db.item.findMany({
+      where: { kind: 'kanji', status: 'approved', kanji: { glyph: { in: lookalikes } } },
+      select: itemSelect,
+    }) : [],
+    db.item.findMany({
+      where: { kind: 'vocabulary', status: 'approved', OR: [
+        { vocabulary: { writtenForm: { contains: glyph } } },
+        { vocabulary: { kanjiLinks: { some: { kanjiItemId: itemId } } } },
+        // Alternate forms are stored as JSON strings in an array.
+        { vocabulary: { alternativeFormsJson: { not: { equals: [] } } } },
+      ] },
+      select: itemSelect,
+      orderBy: [{ vocabulary: { writtenForm: 'asc' } }, { vocabulary: { reading: 'asc' } }, { id: 'asc' }],
+    }),
+  ]);
+  const vocabulary = candidates.flatMap(item => {
+    const vocabulary = item.vocabulary;
+    if (!vocabulary) return [];
+    const word = vocabularyForms(vocabulary).find(form => form.includes(glyph));
+    return word ? [{ item, vocabulary, word }] : [];
+  });
+  const meanings = await listKanjiMeanings([...similar, ...vocabulary.map(({ item }) => item)]);
+  const byGlyph = new Map(similar.map(item => [item.kanji?.glyph, item]));
+  return {
+    similar: lookalikes.map(word => {
+      const item = byGlyph.get(word);
+      return item ? { word, item, meaning: meanings.get(item.id) } : { word };
+    }),
+    vocabulary: [
+      ...vocabulary.map(({ item, word }) => ({ item, word, meaning: meanings.get(item.id) })),
+      ...kanjiReferenceVocabulary(glyph, contents, kanjiReferencePayloads(contents), vocabulary.map(row => row.vocabulary)),
+    ],
+  };
+}
+
 export async function itemNeighbors(kind:Kind,id:string,createdAt:Date) {
   // Same deterministic order as the catalog, without loading the entire collection.
   const adjacent=async(direction:'previous'|'next')=>{

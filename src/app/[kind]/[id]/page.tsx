@@ -14,8 +14,8 @@ import { EntryNavigation } from '@/components/entry-navigation';
 import { MarkStudied } from '@/components/mark-studied';
 import { LOCAL_USER_ID, studyStatus } from '@/lib/server/review/service.mjs';
 import { savedContexts } from '@/lib/server/generation/service.mjs';
-import { loadWaniKaniReference, storedWaniKaniReference, storedWaniKaniUrl } from '@/lib/server/content/wanikani-mnemonics';
-import { KanjiStudyLinks, OfficialKanjiMnemonic } from '@/components/kanji-study-links';
+import { kanjiReferencePayloads, loadWaniKaniReference, storedWaniKaniReference, storedWaniKaniUrl } from '@/lib/server/content/wanikani-mnemonics';
+import { KanjiMnemonicSection, KanjiStudyLinks } from '@/components/kanji-study-links';
 
 export default async function Detail({params}: {params: Promise<{kind: string; id: string}>}) {
   const {kind: value, id} = await params;const kind = parseKind(value);if (!kind) notFound();
@@ -26,7 +26,7 @@ export default async function Detail({params}: {params: Promise<{kind: string; i
   const [neighbors, comparisons, completion, contexts, related, official] = await Promise.all([
     itemNeighbors(kind,id,item.createdAt), kind==='grammar'?grammarComparisons(db,id):[], studyStatus(db,LOCAL_USER_ID,id),
     kind==='vocabulary'?savedContexts(db,LOCAL_USER_ID,id):[],
-    item.kanji ? kanjiRelatedItems(item) : null,
+    item.kanji ? kanjiRelatedItems(item.id, item.kanji.glyph, contents) : null,
     item.kanji && !stored ? loadWaniKaniReference(item.kanji.glyph, process.env.WANIKANI_API_TOKEN) : null,
   ]);
   const storedUrl = !stored && official === undefined && item.kanji ? storedWaniKaniUrl(item.kanji.glyph, contents) : undefined;
@@ -42,12 +42,12 @@ export default async function Detail({params}: {params: Promise<{kind: string; i
     <MarkStudied itemId={id} initial={completion}/>
     <Comparisons comparisons={comparisons}/>
     {contexts.length>0&&<section><h2>Saved sentence contexts</h2>{contexts.map(c=><article className="study-example" key={`${c.contentId}-${c.sentenceId}`}><p className="field-label">Generated · human-reviewed revision {c.revision}</p><p className="japanese sentence" lang="ja">{c.japanese}</p>{c.translation&&<details><summary>Sentence translation</summary><p>{c.translation}</p></details>}</article>)}</section>}
-    {mnemonic && <OfficialKanjiMnemonic reference={mnemonic}/>}
-    <section><h2>Examples &amp; study notes</h2>{references.length ? references.map(({content,reading,supplement}) => <ContentBlock key={content.id} content={content} targetMeanings={shownMeanings} meaningSupplement={supplement} displayReading={reading} showEvidence={false} showMnemonic={!mnemonic}/>) : <p className="empty">No examples supplied.</p>}{item.contentLinks.length===120 && <p className="notice">Showing the first 120 linked references. Browse sources for more.</p>}</section>
+    {item.kanji && <KanjiMnemonicSection reference={mnemonic} payloads={kanjiReferencePayloads(contents)} displayedMeanings={shownMeanings ?? []}/>}
     {related && <>
       <KanjiStudyLinks id="similar-kanji" title="Visually similar kanji" entries={related.similar}/>
       <KanjiStudyLinks id="found-in-vocabulary" title="Found in vocabulary" entries={related.vocabulary}/>
     </>}
+    <section><h2>Examples &amp; study notes</h2>{references.length ? references.map(({content,reading,supplement}) => <ContentBlock key={content.id} content={content} targetMeanings={shownMeanings} meaningSupplement={supplement} displayReading={reading} showEvidence={false} showMnemonic={!mnemonic && (!item.kanji || content.status !== 'approved' || !!content.successor)} showRadicals={!item.kanji}/>) : <p className="empty">No examples supplied.</p>}{item.contentLinks.length===120 && <p className="notice">Showing the first 120 linked references. Browse sources for more.</p>}</section>
     {questions.length>0 && <details><summary>Reference questions · {questions.length}</summary>{questions.map(({content}) => <ContentBlock key={content.id} content={content} showEvidence={false}/>)}</details>}
     <Dictionary itemId={id}/>
   </>;

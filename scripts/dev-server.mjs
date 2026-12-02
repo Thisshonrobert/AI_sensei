@@ -32,7 +32,8 @@ export async function findAvailablePort(startPort = 3000, endPort = 3010, probe 
 
 export async function run(args = process.argv.slice(2)) {
   const port = await findAvailablePort();
-  const nextBin = resolve('node_modules/next/dist/bin/next');
+  const projectDirectory = realpathSync('.');
+  const nextBin = resolve(projectDirectory, 'node_modules/next/dist/bin/next');
   const child = spawn(process.execPath, [
     nextBin,
     'dev',
@@ -41,7 +42,7 @@ export async function run(args = process.argv.slice(2)) {
     '127.0.0.1',
     '--port',
     String(port)
-  ], { stdio: 'inherit', windowsHide: true });
+  ], { cwd: projectDirectory, stdio: 'inherit', windowsHide: true });
 
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, () => child.kill(signal));

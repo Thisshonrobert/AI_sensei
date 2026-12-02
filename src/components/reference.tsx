@@ -46,7 +46,7 @@ function EvidenceRecord({citation:c}:{citation:Citation}) {
     </>}
   </div>;
 }
-export function ContentBlock({content,targetMeanings,meaningSupplement,displayReading,showEvidence=true}: {content: CatalogContent;targetMeanings?:Prisma.JsonValue;meaningSupplement?:CatalogContent|null;displayReading?:string;showEvidence?:boolean}) {
+export function ContentBlock({content,targetMeanings,meaningSupplement,displayReading,showEvidence=true,showMnemonic=true,showRadicals=true}: {content: CatalogContent;targetMeanings?:Prisma.JsonValue;meaningSupplement?:CatalogContent|null;displayReading?:string;showEvidence?:boolean;showMnemonic?:boolean;showRadicals?:boolean}) {
   const p = object(content.payloadJson);
   const dictionary = content.origin === 'user' && content.sourceEntries.some(c => c.source.sourceType === 'dictionary');
   const uncertainty = text(p.uncertainty);
@@ -54,6 +54,10 @@ export function ContentBlock({content,targetMeanings,meaningSupplement,displayRe
   const deferred = content.kind === 'question' && questionReview.grammarConnections === 'intentionally_deferred';
   const japanese = text(p.japanese || p.originalJapanese || p.prompt);
   const wordExample = content.kind === 'sentence' && japanese.length > 0 && japanese.length <= 24 && !/[\s。、！？!?]/u.test(japanese);
+  const kanjiReference = ['dictionaryKanjiReference','generatedKanjiMnemonic'].includes(text(p.kind));
+  const showStoredMeanings = !kanjiReference || showMnemonic;
+  if (!showEvidence && !showStoredMeanings && !japanese && !text(p.translation) && !displayReading && !text(p.reading) && !uncertainty
+    && ![showRadicals && p.radicalCombinations, p.combinations].some(value => Array.isArray(value) && value.length)) return null;
   return <article data-content-id={content.id} className={`content-block ${wordExample ? 'word-example' : ''} ${content.status === 'draft' ? 'draft' : ''}`}>
     <div className="flex flex-wrap gap-2 items-center">{content.origin === 'generated' && <Origin origin={content.origin}/>} {p.addedBy === 'AI' && <span className="badge generated" data-ai-addition>Added by AI</span>}{(content.successor || deferred || content.status === 'draft') && <span className="status">{content.successor ? `Historical revision ${content.revision} · superseded` : deferred ? 'Reference only · connections deferred' : 'Unresolved draft · reference only'}</span>}</div>
     {deferred ? <p className="notice" data-question-deferral>{questionReview.sourceAnswerTextVerified === true ? 'Answer text checked by you. ' : 'Source answer text not yet checked. '}Grammar connections intentionally deferred. Reference only; excluded from scored and scheduled use.</p> : content.kind === 'question' && (p.answerVerified !== true || p.targetsVerified !== true) && <p className="notice">Answer key and grammar targets are unresolved. This question is excluded from scored use.</p>}
@@ -61,11 +65,11 @@ export function ContentBlock({content,targetMeanings,meaningSupplement,displayRe
     {p.fieldPath && content.status === 'draft' && <p className="field-label">Supplement to {text(p.fieldPath)}</p>}
     {(displayReading || text(p.reading)) && <p lang="ja" className="reading">{displayReading || text(p.reading)}</p>}
     {p.translation && <p>{text(p.translation)}</p>}
-    {['dictionaryKanjiReference','generatedKanjiMnemonic'].includes(text(p.kind)) && <KanjiMnemonic payload={p} targetMeanings={targetMeanings}/>}
+    {kanjiReference && <KanjiMnemonic payload={p} targetMeanings={targetMeanings} showMnemonic={showMnemonic} showRadicals={showRadicals}/>}
     {showEvidence && p.kind === 'vocabularyComponentAid' && <p>Supplementary component readings and meanings, checked against dictionary references. These are study aids; the textbook fields remain separate.</p>}
     {meaningSupplement && <div data-example-meaning><Origin origin={meaningSupplement.origin} dictionary={meaningSupplement.sourceEntries.some(c=>c.source.sourceType==='dictionary')}/>{object(meaningSupplement.payloadJson).addedBy === 'AI' && <span className="badge generated" data-ai-addition>Added by AI</span>}{!p.translation && !text(p.meanings) && <p>{text(object(meaningSupplement.payloadJson).selectedMeanings) || text(object(meaningSupplement.payloadJson).translation)}</p>}{showEvidence && text(object(meaningSupplement.payloadJson).acceptedLimitations) && <p className="notice" data-ai-limitations>AI addition accepted by you. Source meaning or reading not independently verified: {text(object(meaningSupplement.payloadJson).acceptedLimitations)}</p>}{showEvidence && <details><summary>Meaning evidence</summary><Citations citations={meaningSupplement.sourceEntries}/></details>}</div>}
     {content.kind === 'sentence' && !p.translation && !text(p.meanings) && !meaningSupplement && <p className="muted">Translation / meaning not supplied by book.</p>}
-    {(p.meanings || p.selectedMeanings) && <p>{text(p.meanings || p.selectedMeanings)}</p>}
+    {showStoredMeanings && (p.meanings || p.selectedMeanings) && <p>{text(p.meanings || p.selectedMeanings)}</p>}
     {Array.isArray(p.options) && <ol>{p.options.map((option, i) => <li key={i} lang="ja">{text(object(option).label)}. {text(object(option).text)}</li>)}</ol>}
     {deferred && <div><p className="field-label">{questionReview.sourceAnswerTextVerified === true ? 'Source answer text · checked by you' : 'Source answer text'}</p><p lang="ja" data-source-answer-text>{text(object(p.answer_specification ?? null).source_answer_text)}</p></div>}
     {showEvidence && text(p.acceptedLimitations) && <p className="notice" data-ai-limitations>AI addition accepted by you. Source meaning or reading not independently verified: {text(p.acceptedLimitations)}</p>}

@@ -127,6 +127,11 @@ button:disabled { opacity: .5; cursor: default; }
 .radical-combination,.radical-component { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .radical-combination { margin: 1rem 0 1.7rem; }.radical-tile { display: flex; align-items: center; gap: .7rem; border: 1px solid currentColor; border-radius: 10px; padding: .45rem .85rem; }
 .radical-glyph { font-size: 2.1rem; }.radical-plus { font-size: 1.3rem; color: #646457; }
+.kanji-study-links h2 { padding-bottom: .6rem; border-bottom: 1px solid #cdd0c3; }
+.kanji-study-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr)); gap: .6rem; padding: 0; list-style: none; }
+.kanji-study-list a { display: grid; align-content: start; gap: .2rem; height: 100%; padding: .55rem .75rem .75rem; text-align: center; overflow-wrap: anywhere; font-size: .84rem; color: #293a31; background: #fffdf8; border: 1px solid #cdd0c3; border-radius: 10px; }
+.kanji-study-list a:hover { border-color: #8c9783; background: #edf0e8; }
+.kanji-study-list .japanese { font-size: 1.85rem; line-height: 1.4; }
 .radical-tone-0 { color: #264f62; background: #e8f0f3; }.radical-tone-1 { color: #435624; background: #edf1e2; }.radical-tone-2 { color: #66422b; background: #f3ebe2; }
 .meaning-highlight { color: #53418a; background: #eee9f7; }
 .mnemonic { max-width: 70ch; white-space: pre-wrap; }.mnemonic mark { padding: .05em .2em; border-radius: 3px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
