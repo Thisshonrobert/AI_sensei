@@ -7,6 +7,8 @@ const fieldSupplement=c=>c.status==='approved'&&c.payloadJson?.kind==='dictionar
 export function referencePresentation(contents){
  const consumed=new Set();
  const complete=contents.some(c=>c.status==='approved'&&['dictionaryKanjiReference','generatedKanjiMnemonic'].includes(c.payloadJson.kind)&&text(c.payloadJson.meaningMnemonic));
+ // A complete stored WaniKani reference supersedes locally generated mnemonic prose.
+ const wanikani=contents.some(c=>c.status==='approved'&&c.payloadJson?.kind==='dictionaryKanjiReference'&&text(c.payloadJson.meaningMnemonic)&&text(c.payloadJson.primaryMeaning));
  const rows=contents.map(content=>{
   const p=content.payloadJson;let supplement=null,resolvedReading=text(p.reading);
   if(content.kind==='sentence'&&content.status==='approved'){
@@ -28,5 +30,5 @@ export function referencePresentation(contents){
   }
   return {content,reading:resolvedReading,supplement};
  });
- return rows.filter(({content})=>!fieldSupplement(content)&&!consumed.has(content.id)&&!(complete&&content.payloadJson.kind==='dictionaryKanjiReference'&&!text(content.payloadJson.meaningMnemonic)&&text(content.payloadJson.meaningMnemonicExcerpt)));
+ return rows.filter(({content})=>!fieldSupplement(content)&&!consumed.has(content.id)&&!(complete&&content.payloadJson.kind==='dictionaryKanjiReference'&&!text(content.payloadJson.meaningMnemonic)&&text(content.payloadJson.meaningMnemonicExcerpt))&&!(wanikani&&content.payloadJson.kind==='generatedKanjiMnemonic'));
 }

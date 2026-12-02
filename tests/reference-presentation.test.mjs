@@ -51,6 +51,18 @@ test('competing readings and meanings remain separate, drafts cannot enrich; com
  assert.ok(rows.some(r=>r.content.id==='a'));assert.ok(rows.some(r=>r.content.id==='b'));assert.ok(rows.some(r=>r.content.id==='draft'));
  assert.ok(!rows.some(r=>r.content.id==='excerpt'));assert.ok(rows.some(r=>r.content.id==='full'));
 });
+test('a complete WaniKani reference hides the locally generated mnemonic prose',()=>{
+ const reference=c('wk','explanation',{kind:'dictionaryKanjiReference',addedBy:'wanikani',primaryMeaning:'Width',meaningMnemonic:'Towel over scarecrow.',meaningMnemonicUrl:'https://www.wanikani.com/kanji/%E5%B9%85'});
+ const generated=c('gen','explanation',{kind:'generatedKanjiMnemonic',meaningMnemonic:'A locally generated story.'});
+ const rows=referencePresentation([reference,generated]);
+ assert.deepEqual(rows.map(r=>r.content.id),['wk']);
+});
+test('a draft WaniKani reference leaves the generated mnemonic visible',()=>{
+ const reference=c('wk','explanation',{kind:'dictionaryKanjiReference',addedBy:'wanikani',primaryMeaning:'Width',meaningMnemonic:'Towel over scarecrow.'},'draft');
+ const generated=c('gen','explanation',{kind:'generatedKanjiMnemonic',meaningMnemonic:'A locally generated story.'});
+ const rows=referencePresentation([reference,generated]);
+ assert.ok(rows.some(r=>r.content.id==='gen'));
+});
 test('a draft JMdict word meaning fills the matching book example and is not shown separately',()=>{
  const book=c('book','sentence',{japanese:'お腹',reading:'おなか',translation:null});
  const draft=c('draft','explanation',{kind:'dictionaryWordMeaning',originalJapanese:'お腹',reading:'おなか',selectedMeanings:['belly','abdomen','stomach']},'draft');

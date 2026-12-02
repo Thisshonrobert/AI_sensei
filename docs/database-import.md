@@ -7,10 +7,10 @@ This setup implements the user's Docker Compose choice for local PostgreSQL. It 
 `compose.yaml` starts PostgreSQL 17 with a health check, a named persistent volume, and a host port bound to `127.0.0.1:5433` by default. The ignored `.env` holds a generated local password and matching `DATABASE_URL`. `.env.example` is a sanitized template only. Do not print resolved Compose configuration or connection URLs containing credentials.
 
 ```powershell
-rtk proxy docker compose config --quiet
-rtk proxy docker compose up -d --wait postgres
-rtk proxy docker compose ps
-rtk proxy docker compose stop postgres
+docker compose config --quiet
+docker compose up -d --wait postgres
+docker compose ps
+docker compose stop postgres
 ```
 
 Stopping preserves data. Do not use `down -v` or remove the named volume when preserving imported records. Initial image download requires internet; the running local database does not need a cloud account. Docker is selected by the user for this task, not a general Master Plan prerequisite.
@@ -61,14 +61,14 @@ The local command has five modes:
 
 ```powershell
 # Read-only: saves raw payloads/candidates/issues privately; makes no approval.
-rtk bun run import:canonical inventory --batch '<batch-uuid>' --output 'private-data/imports/review/inventory.json'
+bun run import:canonical inventory --batch '<batch-uuid>' --output 'private-data/imports/review/inventory.json'
 # Confirm edition once, after checking physical edition/file identity.
-rtk bun run import:canonical edition --source '<source-uuid>' --edition '<edition-identity>' --confirm 'edition:<source-uuid>:<editionConfirmationHash>:<edition-identity>' --reviewer '<your-name>'
+bun run import:canonical edition --source '<source-uuid>' --edition '<edition-identity>' --confirm 'edition:<source-uuid>:<editionConfirmationHash>:<edition-identity>' --reviewer '<your-name>'
 # Review exact selected records and canonical decisions; output must be a NEW private file.
-rtk bun run import:canonical preview --selection 'private-data/imports/review/selection.json' --output 'private-data/imports/review/preview.json'
+bun run import:canonical preview --selection 'private-data/imports/review/selection.json' --output 'private-data/imports/review/preview.json'
 # Run only after explicit human approval of this exact record/hash and decisions.
-rtk bun run import:canonical approve --selection 'private-data/imports/review/selection.json' --record '<source-record-key>' --confirm '<confirmationToken-from-preview>' --reviewer '<your-name>'
-rtk bun run import:canonical promote --selection 'private-data/imports/review/selection.json'
+bun run import:canonical approve --selection 'private-data/imports/review/selection.json' --record '<source-record-key>' --confirm '<confirmationToken-from-preview>' --reviewer '<your-name>'
+bun run import:canonical promote --selection 'private-data/imports/review/selection.json'
 ```
 
 Replace placeholders and create the private directory first. Output files use exclusive creation, so old previews/evidence cannot be overwritten. Inventory is allowed while edition/source review is pending; promotion preview and approval require a confirmed edition and reviewed selection. Edition confirmation only fills an unset edition on an unpromoted source; a different edition requires a distinct Source identity, not reassignment of prior citations.
@@ -103,3 +103,8 @@ Run the separate [enrichment prompt](extraction-templates/enrichment-prompt.md) 
 After human verification of the exact book answer labels, use the [answer-reason worker brief](extraction-templates/lesson-answer-reasons-prompt.md). The bounded `node scripts/lesson-answer-reasons.mjs inspect|import <private packet> [private evidence output]` command checks current questions, exact approval evidence and answer bindings. It stores `answer_reason` inside separate generated draft explanation Content, not in the book answer specification. Conflicting ordering answers block reason generation. Repeats do not insert duplicates.
 
 `/grammar/exercises` groups by source and lesson, including split-batch source keys/counts. A positive source-established full-lesson grammar count is required; unknown totals remain locked. Every grammar point must be approved, source-verified and explicitly marked studied before starting. A batch need not be fully promoted because its question records can remain drafts. Sessions use existing practice storage, freeze questions/feedback and retain committed responses across refresh. Answers/reasons and frozen option text appear after commitment. This is ungraded: it does not approve scored questions or change familiarity, cards or FSRS. See [batch handoff](batch-readiness-handoff.md).
+
+### WaniKani kanji meanings and mnemonics — 2 December 2026
+
+On explicit user request, all 391 kanji now take their single primary meaning and their meaning/reading mnemonics from their public WaniKani kanji pages instead of the many dictionary senses and locally generated mnemonic prose. `node scripts/import-wanikani-kanji.mjs --input <private capture> [--dry-run]` (reachable through `node scripts/database-target.mjs local|neon wanikani --input <private capture>`) writes, per kanji, one approved `dictionaryFieldSupplement` (`fieldPath=meaning_en`, `addedBy=wanikani`) and one complete `dictionaryKanjiReference` (primary meaning, radical components, mnemonics, hints, page URL). Records are `origin=user` supplemental Content with a separately cited WaniKani Source; book fields, prior supplements and generated mnemonics stay untouched. Re-runs are no-ops, and a changed capture supersedes through a new revision. The kanji meaning resolver prefers the WaniKani primary over book English wording, ignores example-word supplements (`payloadJson.originalJapanese`) when resolving a kanji's own meaning, and presentation hides generated mnemonic prose while a complete WaniKani reference exists. The 38 earlier excerpt references keep their `combinations` words in the new complete payloads. The private capture stays in ignored `private-data/wanikani-kanji-20261202/`.
+

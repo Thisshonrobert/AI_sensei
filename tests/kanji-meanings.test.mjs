@@ -8,6 +8,7 @@ const supplement = (id, payload, extra = {}) => ({
 });
 const dictionary = (id, meanings, extra = {}) => supplement(id, { fieldPath: 'meaning_en', addedBy: 'dictionary', selectedMeanings: meanings }, extra);
 const ai = (id, fieldPath, meanings, extra = {}) => supplement(id, { fieldPath, addedBy: 'AI', selectedMeanings: meanings }, { origin: 'generated', ...extra });
+const wanikani = (id, meanings, extra = {}) => supplement(id, { fieldPath: 'meaning_en', addedBy: 'wanikani', selectedMeanings: meanings }, extra);
 
 test('a printed English book meaning wins over dictionary and AI wording', () => {
   const resolved = resolveKanjiMeanings([
@@ -88,4 +89,29 @@ test('englishGloss marks the outcomes a kanji meaning card is allowed to store',
 test('an import placeholder meaning is treated as missing and the dictionary gloss fills it', () => {
   assert.equal(resolveKanjiMeanings([dictionary('dict', ['information magazine'])], 'Meaning not supplied by source').text, 'information magazine');
   assert.equal(resolveKanjiMeanings([], 'Meaning not supplied by source').text, '');
+});
+
+test('a WaniKani primary meaning replaces the book English wording and every other gloss', () => {
+  const resolved = resolveKanjiMeanings([
+    ai('ai', 'meanings', ['breadth; width; broad']),
+    dictionary('dict', ['Breadth', 'Width']),
+    wanikani('wk', ['Width']),
+  ], ['Breadth']);
+  assert.equal(resolved.text, 'Width');
+  assert.deepEqual(resolved.meanings, ['Width']);
+  assert.equal(resolved.source, 'supplement');
+  assert.equal(resolved.supplement.id, 'wk');
+  assert.equal(resolved.englishGloss, true);
+  assert.deepEqual(resolved.original, ['Breadth']);
+});
+
+test('an example-word supplement never supplies the kanji’s own meaning', () => {
+  const example = supplement('example', {
+    fieldPath: 'meaning_en', addedBy: 'dictionary', originalJapanese: '大幅',
+    selectedMeanings: ['big', 'large', 'drastic', 'substantial'],
+  });
+  const resolved = resolveKanjiMeanings([example], ['幅']);
+  assert.equal(resolved.text, '幅');
+  assert.equal(resolved.supplement, null);
+  assert.equal(resolved.englishGloss, false);
 });

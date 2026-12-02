@@ -17,9 +17,11 @@ const fieldRank = path => {
   const rank = KANJI_MEANING_FIELD_PATHS.indexOf(path);
   return rank === -1 ? KANJI_MEANING_FIELD_PATHS.length : rank;
 };
-// Dictionary-backed glosses outrank AI wording. Newer revisions win within a source.
-const provenanceRank = content => content.origin === 'user' && content.payloadJson?.addedBy === 'dictionary' ? 0
-  : content.origin === 'user' ? 1 : 2;
+// A verified WaniKani primary meaning is the single study gloss; then dictionary-backed
+// glosses; then user wording; generated wording last. Newer revisions win within a tier.
+const provenanceRank = content => content.payloadJson?.addedBy === 'wanikani' ? 0
+  : content.origin === 'user' && content.payloadJson?.addedBy === 'dictionary' ? 1
+  : content.origin === 'user' ? 2 : 3;
 const time = value => value instanceof Date ? value.getTime() : Date.parse(value ?? '') || 0;
 const compare = (a, b) => provenanceRank(a) - provenanceRank(b)
   || fieldRank(a.payloadJson.fieldPath) - fieldRank(b.payloadJson.fieldPath)
@@ -36,12 +38,27 @@ export function isKanjiMeaningSupplement(content) {
     && strings(payload.selectedMeanings).length > 0;
 }
 
+// A supplement that carries the example word it describes belongs to that example,
+// not to the kanji's own meaning. Example-word glosses are linked to kanji items too.
+const describesExampleWord = content => {
+  const value = content?.payloadJson?.originalJapanese;
+  return typeof value === 'string' && value.trim().length > 0;
+};
+
 // Vocabulary and kanji share the same field-supplement rule; the name predates vocabulary use.
 export function resolveKanjiMeanings(contents, fallback = []) {
   const original = strings(fallback).filter(value => !placeholder(value));
   const printedEnglish = original.filter(hasEnglishText);
+  const candidates = (contents ?? []).filter(content => !describesExampleWord(content)).filter(isKanjiMeaningSupplement);
+  // A WaniKani primary meaning was chosen deliberately as the one study gloss, so it
+  // replaces the book's English wording instead of only filling a missing meaning.
+  const wanikani = candidates.find(content => content.payloadJson?.addedBy === 'wanikani');
+  if (wanikani) {
+    const meanings = strings(wanikani.payloadJson.selectedMeanings);
+    return { meanings, text: meanings.join(' · '), source: 'supplement', englishGloss: meanings.some(isEnglishGloss), supplement: wanikani, original };
+  }
   if (printedEnglish.length) return { meanings: printedEnglish, text: printedEnglish.join(' · '), source: 'book', englishGloss: true, supplement: null, original };
-  const supplement = (contents ?? []).filter(isKanjiMeaningSupplement).sort(compare)[0] ?? null;
+  const supplement = candidates.sort(compare)[0] ?? null;
   if (!supplement) return { meanings: original, text: original.join(' · '), source: 'book', englishGloss: false, supplement: null, original };
   const meanings = strings(supplement.payloadJson.selectedMeanings);
   return { meanings, text: meanings.join(' · '), source: 'supplement', englishGloss: meanings.some(isEnglishGloss), supplement, original };

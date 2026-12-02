@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {localDatabaseUrl} from './canonical-import.mjs';
 import {backupDatabase,restoreDatabase,databaseConnection} from './backup.mjs';
 
-const commands={load:'scripts/import-batches.mjs',canonical:'scripts/canonical-import.mjs',backup:'scripts/backup.mjs'};
+const commands={load:'scripts/import-batches.mjs',canonical:'scripts/canonical-import.mjs',backup:'scripts/backup.mjs',wanikani:'scripts/import-wanikani-kanji.mjs'};
 export function validateTarget(target,value){
  const url=new URL(value);
  if(url.protocol!=='postgresql:'||!/^\/[a-zA-Z0-9_]+$/.test(url.pathname))throw new Error('Expected PostgreSQL database connection');
