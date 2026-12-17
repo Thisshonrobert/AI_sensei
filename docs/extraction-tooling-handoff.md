@@ -18,13 +18,13 @@ Private outputs are in `private-data/pdf-drafts-20261009/tooling-20261010/`: `en
 
 ## Verification
 
-- `rtk proxy node --test tests/pdf-batch.test.mjs tests/enrich-study-batch.test.mjs`: **16 passed, 0 failed**. Includes source/correction preservation, duplicates, assembly, coverage/null components, dictionary restrictions/ambiguity/missing matches, cache edition/context/truncation, fresh-output preflight, retry map shape/limits, changed-file resume rejection and Windows mixed-case path termination.
-- `rtk bun run test`: **89 passed, 57 skipped, 0 failed** (146 total). The Windows sandbox prevented Bun reading cwd; this same authorized command succeeded outside that sandbox. Skipped database integration checks did not run.
-- `rtk proxy node scripts/enrich-study-batch.mjs run private-data/pdf-drafts-20261009/tooling-20261010/enrichment-plan.json`: passed against installed local JMdict; source/prior-packet hashes unchanged.
-- `rtk proxy node scripts/pdf-batch.mjs checkpoint private-data/pdf-drafts-20261009/tooling-20261010/checkpoint-spec.json private-data/pdf-drafts-20261009/tooling-20261010/checkpoint.json`: passed; 130 artifacts.
-- `rtk proxy node scripts/pdf-batch.mjs resume private-data/pdf-drafts-20261009/tooling-20261010/checkpoint.json`: passed; hashes/validations rechecked and compact continuation returned.
+- `node --test tests/pdf-batch.test.mjs tests/enrich-study-batch.test.mjs`: **16 passed, 0 failed**. Includes source/correction preservation, duplicates, assembly, coverage/null components, dictionary restrictions/ambiguity/missing matches, cache edition/context/truncation, fresh-output preflight, retry map shape/limits, changed-file resume rejection and Windows mixed-case path termination.
+- `bun run test`: **89 passed, 57 skipped, 0 failed** (146 total). The Windows sandbox prevented Bun reading cwd; this same authorized command succeeded outside that sandbox. Skipped database integration checks did not run.
+- `node scripts/enrich-study-batch.mjs run private-data/pdf-drafts-20261009/tooling-20261010/enrichment-plan.json`: passed against installed local JMdict; source/prior-packet hashes unchanged.
+- `node scripts/pdf-batch.mjs checkpoint private-data/pdf-drafts-20261009/tooling-20261010/checkpoint-spec.json private-data/pdf-drafts-20261009/tooling-20261010/checkpoint.json`: passed; 130 artifacts.
+- `node scripts/pdf-batch.mjs resume private-data/pdf-drafts-20261009/tooling-20261010/checkpoint.json`: passed; hashes/validations rechecked and compact continuation returned.
 - Read-only reviewer identified two issues (Windows path casing termination and malformed retry maps); both fixed, regression-tested and confirmed in follow-up review. No remaining actionable review issue reported in that scope.
-- `rtk git diff --check`: passed. Build/lint/typecheck/browser/live database checks were not run for this local-script/documentation scope; no application-release claim is made.
+- `git diff --check`: passed. Build/lint/typecheck/browser/live database checks were not run for this local-script/documentation scope; no application-release claim is made.
 
 ## Manual integration
 
@@ -37,7 +37,7 @@ Private outputs are in `private-data/pdf-drafts-20261009/tooling-20261010/`: `en
 **Integration prerequisite:** the reused `src/lib/server/generation/dictionary.mjs` currently exists as an unrelated untracked reader file, and `scripts/import-batches.mjs` has earlier changes. Integrate the necessary existing reader/import work separately; the command below deliberately does not silently absorb those files. No dependencies were introduced by these helpers.
 
 ```powershell
-rtk git add -- scripts/pdf-batch.mjs scripts/enrich-study-batch.mjs tests/pdf-batch.test.mjs tests/enrich-study-batch.test.mjs AGENTS.md docs/extraction-templates/batch-workflow.md docs/extraction-templates/enrichment-prompt.md docs/extraction-templates/extraction-prompt.md docs/extraction-tooling-handoff.md
+git add -- scripts/pdf-batch.mjs scripts/enrich-study-batch.mjs tests/pdf-batch.test.mjs tests/enrich-study-batch.test.mjs AGENTS.md docs/extraction-templates/batch-workflow.md docs/extraction-templates/enrichment-prompt.md docs/extraction-templates/extraction-prompt.md docs/extraction-tooling-handoff.md
 ```
 
 Suggested commit subject: `Add reusable PDF batch and dictionary enrichment tools`.

@@ -15,7 +15,7 @@ The passage has one keyboard tab stop; Left/Right and Home/End move focus betwee
 Run from the repository root with Node (no new package or migration):
 
 ```powershell
-rtk proxy node scripts/update-reader-dictionary.mjs
+node scripts/update-reader-dictionary.mjs
 ```
 
 The script downloads the [official English JMdict file](https://www.edrdg.org/pub/Nihongo/JMdict_e.gz) and [EDRDG licence](https://www.edrdg.org/edrdg/licence.html). A bounded format-specific JMdict projection rejects external XML entities and unresolved entities; it does not resolve external DTDs. It produces a UTF-8 JSON-lines file plus an exact-form byte-offset index. Only the index is held in memory; dictionary reads retrieve bounded explicit records. These files are not SQL/application records and never enter `public/`.
@@ -32,4 +32,4 @@ The 10 October 2026 installation contains 218,880 entries, sourced from the offi
 
 After an answer is committed, kanji review shows the stored kunyomi when available. Otherwise it uses the bundled KANJIDIC2 kunyomi reference and labels it on the card. The reference is adapted from KANJIDIC2, © James William Breen and the Electronic Dictionary Research and Development Group, under CC BY-SA 4.0. The projection contains only Japanese kun readings, with duplicates removed. [KANJIDIC2 project](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) · [EDRDG licence](https://www.edrdg.org/edrdg/licence.html)
 
-Check the source monthly. When a new edition is available, download [KANJIDIC2 XML](https://www.edrdg.org/pub/Nihongo/kanjidic2.xml.gz) to `private-data/dictionary-kanji/kanjidic2.xml.gz`. Regenerate the tracked reference with `rtk proxy node scripts/update-kanjidic-kunyomi.mjs` and run the study-content tests before shipping the update.
+Check the source monthly. When a new edition is available, download [KANJIDIC2 XML](https://www.edrdg.org/pub/Nihongo/kanjidic2.xml.gz) to `private-data/dictionary-kanji/kanjidic2.xml.gz`. Regenerate the tracked reference with `node scripts/update-kanjidic-kunyomi.mjs` and run the study-content tests before shipping the update.

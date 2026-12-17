@@ -14,9 +14,9 @@ The worker edited its initial packet/report in place before the fresh-revision r
 
 Continuation prompt:
 
-> Recommended model: `gpt-6-luna`, reasoning effort `medium`, for bounded contextual vocabulary review; use `gpt-6-sol` with `medium` effort only for flagged difficult records. Resume `private-data/imports/vocab-0889-1000-20261012/checkpoint-final.json` with `rtk proxy node scripts/pdf-batch.mjs resume`. Read the relevant plan amendments, enrichment prompt, current manifest and final verification. Review only the remaining uncertainties or explicit requested staging step. Preserve originals, final v2 evidence, unknown attempt history and retry limits. Do not infer source verification, approve/promote content, or create cards. No next PDF pages are established.
+> Recommended model: `gpt-6-luna`, reasoning effort `medium`, for bounded contextual vocabulary review; use `gpt-6-sol` with `medium` effort only for flagged difficult records. Resume `private-data/imports/vocab-0889-1000-20261012/checkpoint-final.json` with `node scripts/pdf-batch.mjs resume`. Read the relevant plan amendments, enrichment prompt, current manifest and final verification. Review only the remaining uncertainties or explicit requested staging step. Preserve originals, final v2 evidence, unknown attempt history and retry limits. Do not infer source verification, approve/promote content, or create cards. No next PDF pages are established.
 
-Manual handoff: `rtk git add -- docs/vocabulary-889-1000-readiness-handoff.md`
+Manual handoff: `git add -- docs/vocabulary-889-1000-readiness-handoff.md`
 
 Suggested commit subject: `Document vocabulary 889–1000 staging and enrichment readiness`
 

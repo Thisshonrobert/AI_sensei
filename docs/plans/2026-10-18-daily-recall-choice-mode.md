@@ -140,7 +140,7 @@ No Prisma migration, new dependency, new table or new service process is require
 - Do not expose `answerSpecJson`, `correctChoiceId`, `tier`, or a correctness flag before commitment. Options necessarily contain the correct text; they must not mark or order it.
 - Keep one User-row lock, atomic Attempt + ReviewLog + Card update, duplicate-event idempotency, and stale-`stateVersion` conflicts.
 - No fabricated reading/meaning. Every option string comes from an approved item or is the pinned answer snapshot.
-- `Bun` for package scripts; `Node` for server/test execution; prefix shell commands with `rtk`.
+- Use Bun for package scripts and Node for the server and tests.
 - Do not run review tests against the real library. `test:review` creates an isolated synthetic database.
 - Preserve pre-existing untracked files (`scripts/dev-server.mjs`, `tests/dev-server.test.mjs`, `graphify-out/cache/`, `graphify-out/manifest.json`). Do not stage them.
 - Manual Git only: never `git add .`, never commit/push as part of a task; the handoff gives exact scoped commands.
@@ -187,7 +187,7 @@ test('saved time is retained and clamped, paused time never accrues', () => {
 
 - [ ] **Step 2: Run it to confirm the failure**
 
-Run: `rtk proxy node --test tests/review-timing.test.mjs`
+Run: `node --test tests/review-timing.test.mjs`
 Expected: FAIL because `src/lib/server/review/timing.mjs` does not exist.
 
 - [ ] **Step 3: Implement the timing module**
@@ -227,7 +227,7 @@ export function hasIdleGap(session: {status:string; activeSince?:Date|null}, now
 
 - [ ] **Step 4: Run the unit test**
 
-Run: `rtk proxy node --test tests/review-timing.test.mjs`
+Run: `node --test tests/review-timing.test.mjs`
 Expected: 2 passing tests.
 
 - [ ] **Step 5: Write the failing integration test**
@@ -256,7 +256,7 @@ test('abandoned active session does not accrue wall-clock days and resume starts
 
 - [ ] **Step 6: Run it to confirm the failure**
 
-Run: `rtk bun run test:review`
+Run: `bun run test:review`
 Expected: FAIL — `resumeSession` is not exported and `idleTooLong` is undefined.
 
 - [ ] **Step 7: Replace the elapsed calculation in the service**
@@ -383,26 +383,26 @@ try {
 } finally { await db.$disconnect(); }
 ```
 
-Run dry-run first: `rtk proxy node scripts/repair-session-timing.mjs`
-Expected: `{"open":1,"stale":1,"apply":false}` for the current database. Do **not** apply until Task 1's code passes; then `rtk proxy node scripts/repair-session-timing.mjs --apply` (optional; the UI resume already fixes the display).
+Run dry-run first: `node scripts/repair-session-timing.mjs`
+Expected: `{"open":1,"stale":1,"apply":false}` for the current database. Do **not** apply until Task 1's code passes; then `node scripts/repair-session-timing.mjs --apply` (optional; the UI resume already fixes the display).
 
 - [ ] **Step 11: Verify**
 
 Run, in order:
 
 ```powershell
-rtk proxy node --test tests/review-timing.test.mjs
-rtk bun run test:review
-rtk bun run lint
-rtk bun run typecheck
+node --test tests/review-timing.test.mjs
+bun run test:review
+bun run lint
+bun run typecheck
 ```
 
-Expected: timing tests pass; review integration tests pass (including the new stale-session test); lint/typecheck clean. Then `rtk bun run build` and manually open `/review` after stopping any old server. The page must show `0 active minutes` (or the real accumulated time), not 4,724. Start a session, wait two minutes, refresh, and confirm the value stays near 2, not days.
+Expected: timing tests pass; review integration tests pass (including the new stale-session test); lint/typecheck clean. Then `bun run build` and manually open `/review` after stopping any old server. The page must show `0 active minutes` (or the real accumulated time), not 4,724. Start a session, wait two minutes, refresh, and confirm the value stays near 2, not days.
 
 - [ ] **Step 12: Commit (manual, only after verification)**
 
 ```powershell
-rtk git add -- src/lib/server/review/timing.mjs src/lib/server/review/timing.d.mts src/lib/server/review/service.mjs src/lib/server/review/service.d.mts src/app/api/review/route.ts src/components/review.tsx scripts/repair-session-timing.mjs tests/review-timing.test.mjs tests/review-postgres.test.mjs
+git add -- src/lib/server/review/timing.mjs src/lib/server/review/timing.d.mts src/lib/server/review/service.mjs src/lib/server/review/service.d.mts src/app/api/review/route.ts src/components/review.tsx scripts/repair-session-timing.mjs tests/review-timing.test.mjs tests/review-postgres.test.mjs
 ```
 
 Suggested subject: `fix: stop abandoned review sessions from accruing active minutes`
@@ -478,7 +478,7 @@ test('kanji meaning and reading options are distinct and fall back when the pool
 
 - [ ] **Step 2: Run it to confirm failure**
 
-Run: `rtk proxy node --test tests/review-choices.test.mjs`
+Run: `node --test tests/review-choices.test.mjs`
 Expected: FAIL — the module does not exist.
 
 - [ ] **Step 3: Extract shared text helpers**
@@ -647,7 +647,7 @@ export function buildKanjiReadingChoices(input:{target:{itemId?:string;reading:s
 
 - [ ] **Step 5: Run the unit tests**
 
-Run: `rtk proxy node --test tests/review-choices.test.mjs`
+Run: `node --test tests/review-choices.test.mjs`
 Expected: 3 passing tests.
 
 If the vocab test fails because `same_reading` and `same_meaning` consume the same candidate in a way that leaves no third decoy, check that `take` marks each key used and that `samePos` excludes the target reading. With three candidates the test must pass.
@@ -655,7 +655,7 @@ If the vocab test fails because `same_reading` and `same_meaning` consume the sa
 - [ ] **Step 6: Commit (manual)**
 
 ```powershell
-rtk git add -- src/lib/server/review/text.mjs src/lib/server/review/text.d.mts src/lib/server/review/choices.mjs src/lib/server/review/choices.d.mts tests/review-choices.test.mjs src/lib/server/review/service.mjs
+git add -- src/lib/server/review/text.mjs src/lib/server/review/text.d.mts src/lib/server/review/choices.mjs src/lib/server/review/choices.d.mts tests/review-choices.test.mjs src/lib/server/review/service.mjs
 ```
 
 Suggested subject: `feat: add deterministic paired-choice options for recall`
@@ -747,7 +747,7 @@ test('a wrong component forces Again and a stale choice fingerprint is rejected'
 
 - [ ] **Step 2: Run to confirm failure**
 
-Run: `rtk bun run test:review`
+Run: `bun run test:review`
 Expected: FAIL — `v.recall` is undefined.
 
 - [ ] **Step 3: Add the choice pool and view projection**
@@ -994,7 +994,7 @@ export function commitResponse(db:PrismaClient,userId:string,input:ResponseInput
 
 - [ ] **Step 7: Run the integration tests**
 
-Run: `rtk bun run test:review`
+Run: `bun run test:review`
 Expected: all review tests pass, including the two new choice tests and the stale-session test. Existing typed-answer tests must still pass; their `answer:{reading,meaning}` path is unchanged.
 
 If an existing test with `fixture({count:1})` now returns `recall:null`, assert it explicitly in the new tests but do not change older tests.
@@ -1002,7 +1002,7 @@ If an existing test with `fixture({count:1})` now returns `recall:null`, assert 
 - [ ] **Step 8: Commit (manual)**
 
 ```powershell
-rtk git add -- src/lib/server/review/service.mjs src/lib/server/review/service.d.mts src/app/api/review/route.ts tests/review-postgres.test.mjs
+git add -- src/lib/server/review/service.mjs src/lib/server/review/service.d.mts src/app/api/review/route.ts tests/review-postgres.test.mjs
 ```
 
 Suggested subject: `feat: grade four-option recall inside the review transaction`
@@ -1193,10 +1193,10 @@ Do not keep the old `Reading response` / `Meaning response` interactions in the 
 - [ ] **Step 6: Verify**
 
 ```powershell
-rtk bun run lint
-rtk bun run typecheck
-rtk bun run build
-rtk bun run test:review:browser
+bun run lint
+bun run typecheck
+bun run build
+bun run test:review:browser
 ```
 
 Expected: lint/typecheck clean, production build succeeds, the review browser flow passes at desktop and 375 px. Inspect `.local/review-desktop.png` and `.local/review-mobile.png` for readable Japanese, four options, no horizontal overflow, and no visible correctness marker before commitment.
@@ -1204,7 +1204,7 @@ Expected: lint/typecheck clean, production build succeeds, the review browser fl
 - [ ] **Step 7: Commit (manual)**
 
 ```powershell
-rtk git add -- src/components/review.tsx src/app/globals.css tests/browser/review.spec.ts
+git add -- src/components/review.tsx src/app/globals.css tests/browser/review.spec.ts
 ```
 
 Suggested subject: `feat: add four-option paired recall to the review screen`
@@ -1218,15 +1218,15 @@ Suggested subject: `feat: add four-option paired recall to the review screen`
 - [ ] **Step 1: Build and start against the real local database**
 
 ```powershell
-rtk bun run build
-rtk bun run start
+bun run build
+bun run start
 ```
 
 Open `http://127.0.0.1:3000/review`. The active-minutes line must show the real saved time (currently 0), not 4,724. If the old active session is still open, the client resumes it and starts a fresh segment.
 
 - [ ] **Step 2: Check the stale-session repair**
 
-Dry run: `rtk proxy node scripts/repair-session-timing.mjs`
+Dry run: `node scripts/repair-session-timing.mjs`
 Expected: `stale` is 1 before repair and 0 after the UI has resumed/stopped the session, or after `--apply`. Do not run `--apply` unless you want the session paused; either state is resumable.
 
 - [ ] **Step 3: Check the choice flow**
@@ -1283,20 +1283,20 @@ Add the full amendment paragraph immediately below the table (wording to keep ex
 - [ ] **Step 4: Final verification and diff check**
 
 ```powershell
-rtk bun run test
-rtk bun run test:review
-rtk bun run lint
-rtk bun run typecheck
-rtk bun run build
-rtk git diff --check
+bun run test
+bun run test:review
+bun run lint
+bun run typecheck
+bun run build
+git diff --check
 ```
 
-Expected: all pass. Inspect `rtk git status --short`; only the intended files plus pre-existing untracked files should appear.
+Expected: all pass. Inspect `git status --short`; only the intended files plus pre-existing untracked files should appear.
 
 - [ ] **Step 5: Handoff (manual Git only)**
 
 ```powershell
-rtk git add -- FINALIZED_PROJECT_PLAN.md docs/architecture.md docs/tooling_Verification.md docs/daily-recall-choice-handoff.md docs/plans/2026-10-18-daily-recall-choice-mode.md
+git add -- FINALIZED_PROJECT_PLAN.md docs/architecture.md docs/tooling_Verification.md docs/daily-recall-choice-handoff.md docs/plans/2026-10-18-daily-recall-choice-mode.md
 ```
 
 Suggested subject: `docs: record paired-choice recall amendment and verification`
@@ -1345,6 +1345,6 @@ Verification performed: read-only session diagnostic (4,735 active minutes from 
 Remaining limitations: A4 requires approval; choice mode is recognition; no AI validation
 Graphify required: yes, after implementation (new review modules), not now
 Suggested exact git add:
-rtk git add -- docs/plans/2026-10-18-daily-recall-choice-mode.md
+git add -- docs/plans/2026-10-18-daily-recall-choice-mode.md
 Suggested commit subject: docs: plan daily recall choice mode and active-time fix
 ```

@@ -10,7 +10,7 @@ Scope: final engineering audit of the existing study website, including layout, 
 
 ## Verification
 
-All shell commands used RTK. Bun scripts execute Node; database mutation tests use isolated synthetic localhost databases. Actual learner records were only viewed by the catalog/layout checks. No live AI call, source promotion, scheduled learner event, commit, push or branch change was performed by this audit.
+Bun scripts execute Node; database mutation tests use isolated synthetic localhost databases. Actual learner records were only viewed by the catalog/layout checks. No live AI call, source promotion, scheduled learner event, commit, push or branch change was performed by this audit.
 
 - Final `bun run test`: 91 passed, 58 integration checks skipped by this unit runner; those domains were exercised through the dedicated runners below. The earlier audit run passed 90 before concurrent development-server testing was added.
 - `bun run test:canonical`: 10 PostgreSQL checks passed.

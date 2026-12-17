@@ -32,8 +32,8 @@ Each passage includes `id`, `title`, `japanese`, `targetIds`, `supportingItemIds
 ## Commands
 
 ```powershell
-rtk proxy bun.cmd run assessment:bank preview --file private-data/<reviewed-bank>.json
-rtk proxy bun.cmd run assessment:bank publish --file private-data/<reviewed-bank>.json --confirm <exact-preview-hash> --reviewer <human-reviewer>
+bun.cmd run assessment:bank preview --file private-data/<reviewed-bank>.json
+bun.cmd run assessment:bank publish --file private-data/<reviewed-bank>.json --confirm <exact-preview-hash> --reviewer <human-reviewer>
 ```
 
 Replace the placeholders after reviewing the private file. Preview emits only counts/hash and performs no database writes. Publication uses the active database target, validates every linked canonical item and writes content/links atomically. It creates no UserItem, Card, ReviewLog or learner introduction. A question can be approved before its target is introduced; eligibility is checked separately when a test starts. Do not run publication just because a JSON file passes its schema.

@@ -22,7 +22,7 @@ The additive personal-release migration stores elapsedActiveMs/activeSince and g
 
 ## Actual verification
 
-Commands used `rtk proxy bun.cmd run <script>` with Node runtime/database execution. Docker Desktop and the existing localhost PostgreSQL service were started. Prisma generation and additive migration deploy ran after a verified pre-migration backup. No Git mutation ran.
+Commands used `bun.cmd run <script>` with Node runtime/database execution. Docker Desktop and the existing localhost PostgreSQL service were started. Prisma generation and additive migration deploy ran after a verified pre-migration backup. No Git mutation ran.
 
 | Check | Inspected result |
 |---|---|
@@ -35,7 +35,7 @@ Commands used `rtk proxy bun.cmd run <script>` with Node runtime/database execut
 | `test:browser` | Four production reference flows passed; two isolated review flows deliberately skipped |
 | Real backup/restore | Before and after migration: all 20 table fingerprints matched in separate databases; real ReviewLog count was zero |
 | Named runbook backup/restore | Exercised successfully; repeated restore refused the existing target without overwrite |
-| `rtk git diff --check` | Passed |
+| `git diff --check` | Passed |
 
 PostgreSQL coverage includes duplicate/concurrent events, atomic rollback, stale-state conflict, ownership, full pinned state, process restart, timezone/DST boundaries, cross-session ceilings, sibling separation, missing context, backlog pause, objective independence and active-time persistence. Browser checks use synthetic records exclusively; Japanese entry, reveal gating, keyboard/focus, mobile clearance and explicit popup behavior are exercised. Desktop/mobile screenshots were inspected privately. External HTTPS was blocked during stored review; no AI provider/call is involved. Actual external-site availability is unverified.
 
@@ -52,8 +52,8 @@ Excluded or uncertain: pre-existing graphify-out/cache/ and graphify-out/manifes
 Execute these scoped commands manually after review:
 
 ```powershell
-rtk git add -- package.json prisma/schema.prisma prisma/migrations/20261006010000_personal_release/migration.sql scripts/backup.mjs scripts/test-review-postgres.mjs src/app/page.tsx src/app/review/page.tsx src/app/api/review/route.ts 'src/app/[kind]/[id]/page.tsx' src/app/layout.tsx src/app/globals.css src/components/review.tsx src/components/daily-budget.tsx src/components/dictionary.tsx src/components/study-content.tsx src/lib/server/content/canonical-import.mjs src/lib/server/content/study.mjs src/lib/server/content/study.d.mts src/lib/server/review/service.mjs src/lib/server/review/service.d.mts tests/review-postgres.test.mjs tests/browser/review.spec.ts tests/browser/catalog.spec.ts tests/recovery.test.mjs tests/study-content.test.mjs
-rtk git add -- AGENTS.md README.md docs/architecture.md docs/database-import.md docs/documentation.md docs/implementation-workflow.md docs/repository-structure.md docs/tooling_Verification.md docs/plans/2026-10-06-phase-3-design.md docs/backup-recovery.md docs/phase-3-handoff.md src/app/README.md src/components/README.md scripts/README.md
+git add -- package.json prisma/schema.prisma prisma/migrations/20261006010000_personal_release/migration.sql scripts/backup.mjs scripts/test-review-postgres.mjs src/app/page.tsx src/app/review/page.tsx src/app/api/review/route.ts 'src/app/[kind]/[id]/page.tsx' src/app/layout.tsx src/app/globals.css src/components/review.tsx src/components/daily-budget.tsx src/components/dictionary.tsx src/components/study-content.tsx src/lib/server/content/canonical-import.mjs src/lib/server/content/study.mjs src/lib/server/content/study.d.mts src/lib/server/review/service.mjs src/lib/server/review/service.d.mts tests/review-postgres.test.mjs tests/browser/review.spec.ts tests/browser/catalog.spec.ts tests/recovery.test.mjs tests/study-content.test.mjs
+git add -- AGENTS.md README.md docs/architecture.md docs/database-import.md docs/documentation.md docs/implementation-workflow.md docs/repository-structure.md docs/tooling_Verification.md docs/plans/2026-10-06-phase-3-design.md docs/backup-recovery.md docs/phase-3-handoff.md src/app/README.md src/components/README.md scripts/README.md
 ```
 
 Suggested commit subject: `feat: add personal study dashboard, recall UX and verified recovery`

@@ -13,14 +13,14 @@ The footer asset is stored in `public/illustrations/wanikani-footer.gif`, source
 Verified with actual commands: production build and typecheck; lint; the timezone/streak unit test; 22 recall PostgreSQL tests; 10 assessment PostgreSQL tests; 13 generation PostgreSQL tests, including explicit completion, ownership, retries/concurrency, retained first completion, genuine rating totals, submitted versus unfinished weekly work and the assessment guard; and all 3 generation browser tests. The browser checks cover completion persistence after reload, dashboard totals, mobile overflow, the shared footer, purple dashed borders and existing reading/publication interactions. All database tests use isolated synthetic databases.
 
 ```powershell
-rtk proxy bun run build
-rtk proxy bun run typecheck
-rtk proxy bun run lint
-rtk proxy node --test tests/dashboard-activity.test.mjs
-rtk proxy bun run test:review
-rtk proxy bun run test:assessment
-rtk proxy bun run test:generation:browser
-rtk git diff --check
+bun run build
+bun run typecheck
+bun run lint
+node --test tests/dashboard-activity.test.mjs
+bun run test:review
+bun run test:assessment
+bun run test:generation:browser
+git diff --check
 ```
 
 Desktop/mobile screenshots were visually inspected in ignored `.local/dashboard-desktop.png`, `.local/dashboard-mobile.png` and `.local/vocabulary-kanji-box.png`. These previews show synthetic counts. An earlier stale reader-guidance text assertion was replaced with a functional lookup-value assertion; no reader functionality was removed. The expanded browser scenario uses a 60-second test budget for the added page visits and screenshots. A read-only reviewer found the completion-session assessment boundary issue; it was reproduced, guarded and verified before completion.
@@ -30,7 +30,7 @@ Desktop/mobile screenshots were visually inspected in ignored `.local/dashboard-
 The checkout already contains substantial earlier work, including edits in some of these files. Review that combined diff before staging. No commits, pushes or branch changes were performed.
 
 ```powershell
-rtk git add -- FINALIZED_PROJECT_PLAN.md docs/dashboard-handoff.md src/app/page.tsx src/app/layout.tsx src/app/globals.css src/app/api/generation/route.ts src/components/dashboard-activity.tsx src/components/practice.tsx src/lib/server/review/activity.mjs src/lib/server/review/service.mjs src/lib/server/review/service.d.mts src/lib/server/generation/service.mjs src/lib/server/generation/service.d.mts src/lib/server/assessment/service.mjs public/illustrations/study-companion.svg public/illustrations/wanikani-footer.gif tests/dashboard-activity.test.mjs tests/generation-postgres.test.mjs tests/browser/generation.spec.ts
+git add -- FINALIZED_PROJECT_PLAN.md docs/dashboard-handoff.md src/app/page.tsx src/app/layout.tsx src/app/globals.css src/app/api/generation/route.ts src/components/dashboard-activity.tsx src/components/practice.tsx src/lib/server/review/activity.mjs src/lib/server/review/service.mjs src/lib/server/review/service.d.mts src/lib/server/generation/service.mjs src/lib/server/generation/service.d.mts src/lib/server/assessment/service.mjs public/illustrations/study-companion.svg public/illustrations/wanikani-footer.gif tests/dashboard-activity.test.mjs tests/generation-postgres.test.mjs tests/browser/generation.spec.ts
 ```
 
 Suggested commit subject: `feat: add illustrated study dashboard and completion tracking`

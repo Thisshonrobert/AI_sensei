@@ -20,11 +20,11 @@ All 140 kanji book example words already had readings. Repeated display came fro
 
 ## Actual verification
 
-- `rtk proxy bun.cmd run test`: 63 passed, 56 database-dependent checks skipped, zero failed.
-- `rtk proxy bun.cmd run test:lesson-exercises:browser`: three isolated PostgreSQL checks passed, one browser check passed. Covers partial split-batch gating, durable commitment/reveal/resume, ownership, answer redaction, cross-origin rejection and 390 px fit.
-- `rtk proxy bun.cmd run test:assessment`: ten isolated PostgreSQL checks passed.
-- `rtk proxy bun.cmd run build`, `lint`, `typecheck`: passed independently.
-- `rtk git diff --check`: passed.
+- `bun.cmd run test`: 63 passed, 56 database-dependent checks skipped, zero failed.
+- `bun.cmd run test:lesson-exercises:browser`: three isolated PostgreSQL checks passed, one browser check passed. Covers partial split-batch gating, durable commitment/reveal/resume, ownership, answer redaction, cross-origin rejection and 390 px fit.
+- `bun.cmd run test:assessment`: ten isolated PostgreSQL checks passed.
+- `bun.cmd run build`, `lint`, `typecheck`: passed independently.
+- `git diff --check`: passed.
 - Bounded local answer-reason inspection: 15 questions, 12 verified unambiguous answers, 12 exact generated reasons, 15 draft/ungraded questions, zero inserts.
 
 Actual PDF transcription, correctness of newly generated explanations and the three conflicting ordering answers are not established by engineering tests. No new dependencies or migrations were introduced by this follow-up.
@@ -38,8 +38,8 @@ Documentation: Master Plan clarification, three affected extraction files, two n
 Excluded: all `private-data/` and `.local/` evidence, credentials, learner records, Graphify output, prior Phase 5 plans/migrations/provider/analyzer tests and other unrelated dirty files. `package.json` and `src/lib/server/assessment/service.mjs` contain prior Phase 5 changes. Stage only this follow-up's two lesson scripts and the lesson session guard with patch staging. The existing Phase 5 work is an integration prerequisite; do not present this bundle as an independent clean-base cherry-pick without reviewing those changes.
 
 ```powershell
-rtk git add -- FINALIZED_PROJECT_PLAN.md docs/database-import.md docs/tooling_Verification.md docs/batch-readiness-handoff.md docs/plans/2026-10-09-batch-readiness.md docs/extraction-templates/extraction-prompt.md docs/extraction-templates/enrichment-prompt.md docs/extraction-templates/lesson-answer-reasons-prompt.md docs/extraction-templates/kanji.template.json docs/extraction-templates/vocabulary.template.json scripts/import-batches.mjs scripts/lesson-answer-reasons.mjs scripts/test-lesson-exercises-postgres.mjs 'src/app/[kind]/page.tsx' src/app/api/lesson-exercises src/app/grammar/exercises src/components/lesson-exercises.tsx src/lib/server/lesson-exercises src/lib/server/content/lesson-answer-reasons.mjs src/lib/server/content/lesson-answer-reasons.d.mts tests/import-batches.test.mjs tests/lesson-answer-reasons.test.mjs tests/lesson-exercises.test.mjs tests/lesson-exercises-postgres.test.mjs tests/browser/lesson-exercises.spec.ts
-rtk git add -p -- package.json src/lib/server/assessment/service.mjs
+git add -- FINALIZED_PROJECT_PLAN.md docs/database-import.md docs/tooling_Verification.md docs/batch-readiness-handoff.md docs/plans/2026-10-09-batch-readiness.md docs/extraction-templates/extraction-prompt.md docs/extraction-templates/enrichment-prompt.md docs/extraction-templates/lesson-answer-reasons-prompt.md docs/extraction-templates/kanji.template.json docs/extraction-templates/vocabulary.template.json scripts/import-batches.mjs scripts/lesson-answer-reasons.mjs scripts/test-lesson-exercises-postgres.mjs 'src/app/[kind]/page.tsx' src/app/api/lesson-exercises src/app/grammar/exercises src/components/lesson-exercises.tsx src/lib/server/lesson-exercises src/lib/server/content/lesson-answer-reasons.mjs src/lib/server/content/lesson-answer-reasons.d.mts tests/import-batches.test.mjs tests/lesson-answer-reasons.test.mjs tests/lesson-exercises.test.mjs tests/lesson-exercises-postgres.test.mjs tests/browser/lesson-exercises.spec.ts
+git add -p -- package.json src/lib/server/assessment/service.mjs
 ```
 
 Suggested commit subject: `fix: prepare source batches and unlock ungraded lesson exercises`.

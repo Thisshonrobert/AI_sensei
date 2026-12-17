@@ -20,7 +20,7 @@ Selection is bounded and persisted. Due cards precede introductions; a newly due
 
 ## Verification
 
-Executed using `rtk proxy bun.cmd run …` because this session's PowerShell Bun wrapper was blocked. Bun still runs scripts; database/server/test execution uses Node. Prisma generation and local migration deploy also ran through `rtk proxy node node_modules/prisma/build/index.js …`.
+Executed using `bun.cmd run …` because this session's PowerShell Bun wrapper was blocked. Bun still runs scripts; database/server/test execution uses Node. Prisma generation and local migration deploy also ran through `node node_modules/prisma/build/index.js …`.
 
 | Check | Actual result |
 |---|---|
@@ -31,7 +31,7 @@ Executed using `rtk proxy bun.cmd run …` because this session's PowerShell Bun
 | `test:review:browser` | Production Edge recall/reveal/rate, active refresh, stop/reload/resume, forced-Again controls and cross-origin rejection passed; synthetic database only |
 | `test:browser` | All four production reference flows passed; isolated review test intentionally skipped |
 | Real pool preparation/repeat | 184 new / 0 repeat; original canonical/source evidence unchanged; no learner activation/events |
-| `rtk git diff --check` | Passed |
+| `git diff --check` | Passed |
 
 Tests cover complete pinned transitions, duplicate concurrent events, stale submissions, real PostgreSQL rollback after log insertion, process disconnect/restart, timezone/DST boundaries, global/type limits, duplicate word cues, missing context, heavy backlog and both directions of vocabulary/kanji objective independence. Desktop/mobile screenshots were inspected privately. Synthetic test databases and diagnostics are retained under ignored `.local/`; no real learner reviews were created by browser tests.
 
@@ -48,7 +48,7 @@ Documentation: README, approved plan checklist, this handoff, architecture, data
 Excluded: pre-existing untracked `graphify-out/cache/` and `graphify-out/manifest.json`; all `.local/`, private-data, credentials, synthetic databases, screenshots, build output and test-results. bun.lock and dependency versions are unchanged. No Git mutation ran.
 
 ```powershell
-rtk git add -- package.json prisma/schema.prisma prisma/migrations/20261006000000_daily_recall/migration.sql src/lib/server/review/scheduler.mjs src/lib/server/review/service.mjs src/lib/server/review/service.d.mts src/app/api/review/route.ts src/app/review/page.tsx src/components/review.tsx src/app/globals.css src/app/layout.tsx src/app/page.tsx scripts/test-review-postgres.mjs tests/review-scheduler.test.mjs tests/review-postgres.test.mjs tests/browser/review.spec.ts README.md docs/plans/2026-10-05-phase-2.md docs/phase-2-handoff.md docs/architecture.md docs/database-import.md docs/repository-structure.md docs/tooling_Verification.md docs/implementation-workflow.md
+git add -- package.json prisma/schema.prisma prisma/migrations/20261006000000_daily_recall/migration.sql src/lib/server/review/scheduler.mjs src/lib/server/review/service.mjs src/lib/server/review/service.d.mts src/app/api/review/route.ts src/app/review/page.tsx src/components/review.tsx src/app/globals.css src/app/layout.tsx src/app/page.tsx scripts/test-review-postgres.mjs tests/review-scheduler.test.mjs tests/review-postgres.test.mjs tests/browser/review.spec.ts README.md docs/plans/2026-10-05-phase-2.md docs/phase-2-handoff.md docs/architecture.md docs/database-import.md docs/repository-structure.md docs/tooling_Verification.md docs/implementation-workflow.md
 ```
 
 Suggested commit subject: `feat: implement reliable daily recall with persistent FSRS reviews`
@@ -64,7 +64,7 @@ Graphify required: yes for this integrated Phase 2 milestone; refresh complete. 
 Manual Git handoff for this refresh:
 
 ```powershell
-rtk git add -- graphify-out/graph.json graphify-out/GRAPH_REPORT.md graphify-out/graph.html docs/graphify.md docs/phase-2-handoff.md
+git add -- graphify-out/graph.json graphify-out/GRAPH_REPORT.md graphify-out/graph.html docs/graphify.md docs/phase-2-handoff.md
 ```
 
 Suggested commit subject: `docs: refresh Graphify index for Phase 2 recall`

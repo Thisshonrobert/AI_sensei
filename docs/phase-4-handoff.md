@@ -20,19 +20,19 @@ The [bank contract](assessment-bank.md) provides explicit private user-authored 
 
 | Command/check | Inspected result |
 |---|---|
-| `rtk proxy bun.cmd run test` | 33 passed, 35 database cases intentionally skipped; zero failures |
-| `rtk proxy bun.cmd run test:assessment` | 9/9 isolated localhost PostgreSQL cases passed |
-| `rtk proxy bun.cmd run test:review` | Final rerun against both migrations: 16/16 passed, zero skips/failures |
-| `rtk proxy bun.cmd run lint` | Passed after review fixes |
-| `rtk proxy bun.cmd run typecheck` | Passed after review fixes |
-| `rtk proxy bun.cmd run build` | Passed after review fixes; `/weekly` and both mutation routes are Node/dynamic |
-| `rtk proxy bun.cmd run test:assessment:browser` | Production Edge flow passed; one intentionally skipped active-library-only smoke |
+| `bun.cmd run test` | 33 passed, 35 database cases intentionally skipped; zero failures |
+| `bun.cmd run test:assessment` | 9/9 isolated localhost PostgreSQL cases passed |
+| `bun.cmd run test:review` | Final rerun against both migrations: 16/16 passed, zero skips/failures |
+| `bun.cmd run lint` | Passed after review fixes |
+| `bun.cmd run typecheck` | Passed after review fixes |
+| `bun.cmd run build` | Passed after review fixes; `/weekly` and both mutation routes are Node/dynamic |
+| `bun.cmd run test:assessment:browser` | Production Edge flow passed; one intentionally skipped active-library-only smoke |
 | Read-only active-library Edge smoke on port 3102 | Passed unavailable-content/disabled-start, keyboard skip link and 375px overflow checks; desktop/mobile captures inspected privately |
-| `rtk proxy bun.cmd run backup verify` | Before/after migrations, separate-target restore matched all 20 public table fingerprints |
+| `bun.cmd run backup verify` | Before/after migrations, separate-target restore matched all 20 public table fingerprints |
 | Active migration deploy/fingerprint check | Both additive migrations applied to the backed-up active local target; all existing data-table fingerprints unchanged, except expected migration bookkeeping |
-| `rtk proxy bun.cmd run test:assessment:neon` | Final corrected-fixture run: 9/9 passed, zero skips/failures, in a fresh Neon database; approximately six minutes. Initial run had 6 passed and 2 fixture-setup failures at the default 5-second transaction timeout, corrected to the existing 30-second transaction bound. No live Neon data was used as fixtures. |
+| `bun.cmd run test:assessment:neon` | Final corrected-fixture run: 9/9 passed, zero skips/failures, in a fresh Neon database; approximately six minutes. Initial run had 6 passed and 2 fixture-setup failures at the default 5-second transaction timeout, corrected to the existing 30-second transaction bound. No live Neon data was used as fixtures. |
 | Independent focused code review | Three P2 findings reproduced/fixed; focused recheck found no material remaining regression |
-| `rtk git diff --check` | Passed; new files separately inspected |
+| `git diff --check` | Passed; new files separately inspected |
 
 The database tests exercise saved/repeated selection, hidden answers, ownership, exact retries, daily/weekly separation, nonempty passage targets, deadline persistence/late refusal, separate assisted continuation, rollback, enabled baseline/unseen/excluded targets, hash/idempotency gates and both self/rule ambiguity repair. A populated Card set and existing immutable ReviewLog were compared before/after assessment/self grading and remained identical. Browser verification includes correction after a synthetic confirmed validation rejection, commitment/reload, frozen deadline, hidden feedback, persisted component self-score, mobile wrapping and cross-origin refusal.
 
@@ -53,7 +53,7 @@ Excluded: pre-existing untracked `graphify-out/cache/` and `graphify-out/manifes
 Suggested manual staging command:
 
 ```powershell
-rtk git add -- package.json prisma/migrations/20261008000000_cumulative_assessment/migration.sql prisma/migrations/20261008010000_assessment_repairs/migration.sql scripts/assessment-bank.mjs scripts/test-assessment-postgres.mjs src/lib/server/assessment src/lib/server/review/service.mjs src/app/api/assessment/route.ts src/app/api/review/route.ts src/app/weekly/page.tsx src/components/assessment.tsx src/app/page.tsx src/app/globals.css tests/assessment-bank.test.mjs tests/assessment-postgres.test.mjs tests/assessment-selection.test.mjs tests/browser/assessment.spec.ts AGENTS.md FINALIZED_PROJECT_PLAN.md README.md docs/plans/2026-10-08-phase-4.md docs/phase-4-handoff.md docs/assessment-bank.md docs/phase-3-handoff.md docs/architecture.md docs/database-import.md docs/tooling_Verification.md docs/documentation.md docs/implementation-workflow.md docs/repository-structure.md
+git add -- package.json prisma/migrations/20261008000000_cumulative_assessment/migration.sql prisma/migrations/20261008010000_assessment_repairs/migration.sql scripts/assessment-bank.mjs scripts/test-assessment-postgres.mjs src/lib/server/assessment src/lib/server/review/service.mjs src/app/api/assessment/route.ts src/app/api/review/route.ts src/app/weekly/page.tsx src/components/assessment.tsx src/app/page.tsx src/app/globals.css tests/assessment-bank.test.mjs tests/assessment-postgres.test.mjs tests/assessment-selection.test.mjs tests/browser/assessment.spec.ts AGENTS.md FINALIZED_PROJECT_PLAN.md README.md docs/plans/2026-10-08-phase-4.md docs/phase-4-handoff.md docs/assessment-bank.md docs/phase-3-handoff.md docs/architecture.md docs/database-import.md docs/tooling_Verification.md docs/documentation.md docs/implementation-workflow.md docs/repository-structure.md
 ```
 
 Suggested commit subject: `feat: implement cumulative assessment and persistent timed reading`

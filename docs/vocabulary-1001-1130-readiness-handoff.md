@@ -14,8 +14,8 @@ All 24 focused PDF/enrichment/import tests passed. `final-verification-safe.json
 
 Continuation prompt:
 
-> Recommended model: `gpt-6-sol`, reasoning effort `medium`, for bounded contextual review. Resume `private-data/imports/vocabulary-1001-1130-20261012/checkpoint.json` using `rtk proxy node scripts/pdf-batch.mjs resume`. Read `db-ready-manifest.json`, the final verification report and relevant enrichment/import rules. Review only retained uncertainties and source/edition decisions. Preserve originals, prior evidence, unknown historical counters and the two-repair limit; canonical approval/promotion requires separate explicit authorization. No next PDF pages have been established.
+> Recommended model: `gpt-6-sol`, reasoning effort `medium`, for bounded contextual review. Resume `private-data/imports/vocabulary-1001-1130-20261012/checkpoint.json` using `node scripts/pdf-batch.mjs resume`. Read `db-ready-manifest.json`, the final verification report and relevant enrichment/import rules. Review only retained uncertainties and source/edition decisions. Preserve originals, prior evidence, unknown historical counters and the two-repair limit; canonical approval/promotion requires separate explicit authorization. No next PDF pages have been established.
 
-Manual handoff: `rtk git add -- docs/vocabulary-1001-1130-readiness-handoff.md`
+Manual handoff: `git add -- docs/vocabulary-1001-1130-readiness-handoff.md`
 
 Suggested commit subject: `Document vocabulary 1001–1130 staging and enrichment readiness`

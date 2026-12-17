@@ -32,7 +32,7 @@ export async function privateOutput(path) {
     if (parent === ancestor) throw new Error('Output ancestor did not reach workspace root');
     ancestor = parent;
   }
-  execFileSync('rtk', ['proxy', 'git', 'check-ignore', '--quiet', '--', relative(ROOT, target)], { cwd: ROOT, stdio: 'ignore' });
+  execFileSync('git', ['check-ignore', '--quiet', '--', relative(ROOT, target)], { cwd: ROOT, stdio: 'ignore' });
   return target;
 }
 

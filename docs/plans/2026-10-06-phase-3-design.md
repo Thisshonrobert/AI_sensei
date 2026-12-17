@@ -77,7 +77,7 @@ Document exercised commands and actual restore evidence only after they run. Kee
 - [x] Stored review works with external network blocked and zero AI calls. Listening/lookup remain optional explicit external navigation.
 - [x] Required unit, isolated PostgreSQL, reference/review browser, lint, typecheck and build commands actually run. Desktop/mobile, keyboard, Japanese input and error/loading states are inspected.
 
-Use rtk-prefixed Bun script commands, with Node for runtime/database/import work. If the local PowerShell Bun wrapper remains blocked, use the already documented rtk proxy bun.cmd run convention. No Git mutations are authorized.
+Use Bun for package scripts and Node for server, database, and import work. If PowerShell blocks the Bun wrapper, use `bun.cmd run`. No Git mutations are authorized.
 
 ## Implementation handoff
 

@@ -16,22 +16,22 @@ Authority: FINALIZED_PROJECT_PLAN.md §§3, 5–7, 18–20 and A1/A2, plus the l
 
 ## Verification actually run
 
-Commands use RTK, Bun scripts and Node runtime/database execution. Bun and Docker access required approved execution outside the filesystem sandbox. The user's existing server on port 3000 was left running; isolated browser checks used 3100 and read-only reference checks used 3101. Detailed logs/screenshots stay in ignored `.local/`.
+Bun runs scripts. Node handles server and database execution. Bun and Docker access required approved execution outside the filesystem sandbox. The user's existing server on port 3000 was left running; isolated browser checks used 3100 and read-only reference checks used 3101. Detailed logs/screenshots stay in ignored `.local/`.
 
-For the continuation-prompt/tile/detail-arrow change, `build`, `lint`, `typecheck`, `rtk git diff --check` and the four read-only reference-browser flows were rerun successfully. The reference flow now covers first-boundary disabling, keyboard next, refresh, previous returning to the same item and 375px wrapping for all three kinds. The vocabulary mobile screenshot was inspected. Unit/scheduling checks below are the preceding flashcard verification, not a new run for this display-only continuation. No new content approval/publication or Git mutation occurred.
+For the continuation-prompt/tile/detail-arrow change, `build`, `lint`, `typecheck`, `git diff --check` and the four read-only reference-browser flows were rerun successfully. The reference flow now covers first-boundary disabling, keyboard next, refresh, previous returning to the same item and 375px wrapping for all three kinds. The vocabulary mobile screenshot was inspected. Unit/scheduling checks below are the preceding flashcard verification, not a new run for this display-only continuation. No new content approval/publication or Git mutation occurred.
 
 | Command/check | Inspected result |
 |---|---|
-| `rtk proxy bun.cmd run test` | 18 passed, 25 database cases intentionally skipped |
-| `rtk proxy bun.cmd run lint` | Passed |
-| `rtk proxy bun.cmd run typecheck` | Passed, including actual Next route generation |
-| `rtk proxy bun.cmd run build` | Passed; Node renders the new flashcard route |
-| `rtk proxy bun.cmd run test:review:browser` | 3 synthetic PostgreSQL fixture checks and 6 production Edge flows passed |
-| `rtk proxy node .local/run-reference-ui-check.mjs` | Wrapper ran Bun `test:browser tests/browser/catalog.spec.ts` on port 3101; 4 read-only production reference flows passed |
-| `rtk proxy node .local/verify-current-example-meanings.mjs` | 140 current source words; 140 unique exact approved meanings; zero ambiguous/missing matches |
+| `bun.cmd run test` | 18 passed, 25 database cases intentionally skipped |
+| `bun.cmd run lint` | Passed |
+| `bun.cmd run typecheck` | Passed, including actual Next route generation |
+| `bun.cmd run build` | Passed; Node renders the new flashcard route |
+| `bun.cmd run test:review:browser` | 3 synthetic PostgreSQL fixture checks and 6 production Edge flows passed |
+| `node .local/run-reference-ui-check.mjs` | Wrapper ran Bun `test:browser tests/browser/catalog.spec.ts` on port 3101; 4 read-only production reference flows passed |
+| `node .local/verify-current-example-meanings.mjs` | 140 current source words; 140 unique exact approved meanings; zero ambiguous/missing matches |
 | Mnemonic promotion preview | 38 existing kanji reused; 38 original generated additions validated; human approval pending |
 | Desktop/mobile screenshots | Inspected at 1280 px / 375 px, including side chevrons, compact backs and full detail-page mnemonic text |
-| `rtk git diff --check` | Passed |
+| `git diff --check` | Passed |
 
 Browser coverage includes hidden fronts, flip by Space/Enter/card click, side-chevron geometry, previous/next and boundary focus, URL refresh, two-word limit, absent card evidence disclosures, accessible answer headings, mobile wrapping, reduced motion, full detail-page mnemonic/excerpt display, radical/meaning highlighting, draft exclusion, exact/ambiguous dictionary supplement selection, selected/copied/denied-clipboard/blocked-popup lookup, Escape/focus return, exact source-record navigation, and unchanged scheduled commit/reveal/rate/stop/resume. External Dictionary destinations were fulfilled with synthetic browser responses: actual Takoboto internet availability and every browser's clipboard policy are not established by these checks.
 
@@ -49,12 +49,12 @@ The supplied completion parses as 17 records with 20 components, but none of its
 
 All 20 completion `reading` fields are null. The additional `japanese_word` values are externally generated suggestions declared by the learner, not source readings; 18 contain kanji. No linguistic/dictionary correctness was established for these unmatched records. The main prompt/template now distinguish source component boxes from separate unreviewed `component_aids` containing suggested kana readings, Japanese example words and full example readings with actual origin/evidence. Staging does not automatically publish these aids. The existing tile renderer uses approved stored component readings; no unmatched suggestion was inserted into it.
 
-For this input-review/prompt update, only the private validation scripts and three extraction documents changed. JSON parsing of the public template and `rtk git diff --check` passed. Application build/browser checks were not rerun for this documentation-only update; prior UI evidence above remains unchanged.
+For this input-review/prompt update, only the private validation scripts and three extraction documents changed. JSON parsing of the public template and `git diff --check` passed. Application build/browser checks were not rerun for this documentation-only update; prior UI evidence above remains unchanged.
 
 Scoped documentation handoff for this update (includes earlier edits in these shared files):
 
 ```powershell
-rtk git add -- docs/extraction-templates/extraction-prompt.md docs/extraction-templates/vocabulary.template.json docs/extraction-templates/vocabulary-components-repair-prompt.md docs/phase-3-frontend-followup.md
+git add -- docs/extraction-templates/extraction-prompt.md docs/extraction-templates/vocabulary.template.json docs/extraction-templates/vocabulary-components-repair-prompt.md docs/phase-3-frontend-followup.md
 ```
 
 Suggested subject: `docs: separate vocabulary component extraction and generated study aids`. Exclude all input/recovered files, private review reports, `.local/` scripts and other dirty implementation/docs. Graphify required: **no**. The original Phase 3 integration and learner-paced acceptance gates remain pending.
@@ -74,8 +74,8 @@ Excluded or uncertain: other pre-existing dirty Phase 3 backend/schema/recovery/
 Execute manually after reviewing the prerequisite and shared-file scope:
 
 ```powershell
-rtk git add -- 'src/app/[kind]/page.tsx' 'src/app/[kind]/[id]/page.tsx' 'src/app/[kind]/flashcards/page.tsx' src/app/page.tsx src/app/layout.tsx src/app/globals.css src/components/reference.tsx src/components/item-facts.tsx src/components/browse-flashcard.tsx src/components/flashcard-facts.tsx src/components/vocabulary-components.tsx src/components/entry-navigation.tsx src/components/example-meaning.ts src/components/kanji-mnemonic.tsx src/components/dictionary.tsx src/components/study-content.tsx src/lib/server/content/catalog.ts playwright.config.ts scripts/test-review-postgres.mjs tests/browser/browse.spec.ts tests/browser/catalog.spec.ts tests/browser/review.spec.ts
-rtk git add -- docs/phase-3-frontend-followup.md docs/phase-3-handoff.md docs/extraction-templates/extraction-prompt.md docs/extraction-templates/vocabulary.template.json docs/extraction-templates/vocabulary-components-repair-prompt.md src/app/README.md src/components/README.md
+git add -- 'src/app/[kind]/page.tsx' 'src/app/[kind]/[id]/page.tsx' 'src/app/[kind]/flashcards/page.tsx' src/app/page.tsx src/app/layout.tsx src/app/globals.css src/components/reference.tsx src/components/item-facts.tsx src/components/browse-flashcard.tsx src/components/flashcard-facts.tsx src/components/vocabulary-components.tsx src/components/entry-navigation.tsx src/components/example-meaning.ts src/components/kanji-mnemonic.tsx src/components/dictionary.tsx src/components/study-content.tsx src/lib/server/content/catalog.ts playwright.config.ts scripts/test-review-postgres.mjs tests/browser/browse.spec.ts tests/browser/catalog.spec.ts tests/browser/review.spec.ts
+git add -- docs/phase-3-frontend-followup.md docs/phase-3-handoff.md docs/extraction-templates/extraction-prompt.md docs/extraction-templates/vocabulary.template.json docs/extraction-templates/vocabulary-components-repair-prompt.md src/app/README.md src/components/README.md
 ```
 
 Suggested commit subject: `feat: simplify flashcard interaction and show approved word meanings`

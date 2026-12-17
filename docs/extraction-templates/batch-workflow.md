@@ -31,12 +31,12 @@ Applies only to requested N2 extraction/enrichment. Follow the Master Plan's 5 O
 Run from the repository root with Node. No package, schema or application change is required. All CLI outputs must be new, Git-ignored files physically inside `private-data/`; existing files and reviewed corrections are never overwritten. Input JSON may have a UTF-8 BOM. Errors print no private record contents. JSON specs use the paths/identities from the actual batch, not illustrative template records.
 
 ```powershell
-rtk proxy node scripts/pdf-batch.mjs validate '<source.json>' '<new-validation.json>' '<expectations.json>'
-rtk proxy node scripts/pdf-batch.mjs assemble '<assembly-spec.json>' '<new-source.json>'
-rtk proxy node scripts/enrich-study-batch.mjs run '<enrichment-plan.json>'
-rtk proxy node scripts/pdf-batch.mjs checkpoint '<checkpoint-spec.json>' '<new-checkpoint.json>'
-rtk proxy node scripts/pdf-batch.mjs resume '<checkpoint.json>'
-rtk proxy node --test tests/pdf-batch.test.mjs tests/enrich-study-batch.test.mjs
+node scripts/pdf-batch.mjs validate '<source.json>' '<new-validation.json>' '<expectations.json>'
+node scripts/pdf-batch.mjs assemble '<assembly-spec.json>' '<new-source.json>'
+node scripts/enrich-study-batch.mjs run '<enrichment-plan.json>'
+node scripts/pdf-batch.mjs checkpoint '<checkpoint-spec.json>' '<new-checkpoint.json>'
+node scripts/pdf-batch.mjs resume '<checkpoint.json>'
+node --test tests/pdf-batch.test.mjs tests/enrich-study-batch.test.mjs
 ```
 
 - Validation expectations are optional: `{ "expectedPages": [1,2], "expectedRecordKeys": ["exact/key/1","exact/key/2"] }`. The command reports counts/warning count; details stay in the private report. Passing checks do not establish transcription correctness.

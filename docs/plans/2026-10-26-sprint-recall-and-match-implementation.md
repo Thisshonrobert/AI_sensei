@@ -12,8 +12,8 @@
 
 ## Global Constraints
 
-- Prefix shell commands with `rtk` (`rtk proxy` when no filter exists). Use Bun for scripts and Node for runtime.
-- **No commits by the implementer.** Each task ends with the scoped `rtk git add -- <paths>` command and a suggested subject for the learner. Never use broad staging.
+- Use Bun for scripts and Node for runtime.
+- **No commits by the implementer.** Each task ends with the scoped `git add -- <paths>` command and a suggested subject for the learner. Never use broad staging.
 - Never print DB credentials, API keys or learner data. Real-DB checks print aggregates only.
 - No new dependency, table or Prisma migration.
 - Caps default `{vocabulary:100, kanji:40, grammar:10}`, setting key `dailyReviewCaps`. Each is an integer from 0 to 300.
@@ -23,7 +23,7 @@
 - Match: 6 pairs per round, minimum 3, +1 s per miss, best time in `localStorage` (try/catch).
 - Grammar recall behaviour is out of scope; grammar cards only pass through the same caps (cap 10).
 - The working tree already holds uncommitted choice-mode work in `service.mjs`, `review.tsx` and others. Build on it; do not revert it. Do not touch `src/lib/server/generation/`.
-- Verification before claims: `rtk bun run test`, `rtk bun run test:review`, `rtk proxy npx tsc --noEmit`, `rtk bun run lint`, `rtk bun run test:review:browser`.
+- Verification before claims: `bun run test`, `bun run test:review`, `npx tsc --noEmit`, `bun run lint`, `bun run test:review:browser`.
 
 ## Review Focus
 
@@ -66,10 +66,10 @@ test('planQueue orders due by lowest retrievability and respects per-type caps a
 test('retrievability is 0 for new state and in (0,1] for reviewed state', ...);
 ```
 
-- [ ] **Step 2: Run them and confirm they fail.** `rtk proxy node --test tests/review-selection.test.mjs` should fail with a module-not-found error.
+- [ ] **Step 2: Run them and confirm they fail.** `node --test tests/review-selection.test.mjs` should fail with a module-not-found error.
 - [ ] **Step 3: Implement `selection.mjs` and `selection.d.mts`** to the interfaces above.
-- [ ] **Step 4: Run them and confirm they pass.** `rtk proxy node --test tests/review-selection.test.mjs` should pass.
-- [ ] **Step 5: Checkpoint.** `rtk git add -- src/lib/server/review/selection.mjs src/lib/server/review/selection.d.mts tests/review-selection.test.mjs`, subject `feat: add sprint recall queue selection`.
+- [ ] **Step 4: Run them and confirm they pass.** `node --test tests/review-selection.test.mjs` should pass.
+- [ ] **Step 5: Checkpoint.** `git add -- src/lib/server/review/selection.mjs src/lib/server/review/selection.d.mts tests/review-selection.test.mjs`, subject `feat: add sprint recall queue selection`.
 
 ### Task 2: Caps replace activation allowances in `startSession`
 
@@ -110,10 +110,10 @@ Rewrite the tests that encode removed rules. List each one, with old → new ass
   - `learning step becoming due interrupts introductions…` (l.248): rewrite. A due learning card now competes in the due tier and does not defer first recall.
   - `caps hold across repeated sessions…` (l.228) and `flexible study records 135 items…` (l.428): keep the intent and update their numbers to the new caps.
   - Replace every `{includeNew:…}` call with `{}`.
-- [ ] **Step 2: Run them and confirm the new tests fail.** `rtk bun run test:review` should show the new tests failing.
+- [ ] **Step 2: Run them and confirm the new tests fail.** `bun run test:review` should show the new tests failing.
 - [ ] **Step 3: Implement the service changes** per the rules above.
-- [ ] **Step 4: Run the checks and confirm they pass.** `rtk bun run test:review` should pass; `rtk proxy npx tsc --noEmit` will still show errors in `route.ts` and `src/app/page.tsx`. Those are fixed in Task 5. If the suite must be green per task, do Task 5's API edits now.
-- [ ] **Step 5: Checkpoint.** `rtk git add -- src/lib/server/review/service.mjs src/lib/server/review/service.d.mts tests/review-postgres.test.mjs`, subject `feat: replace activation allowances with daily review caps`.
+- [ ] **Step 4: Run the checks and confirm they pass.** `bun run test:review` should pass; `npx tsc --noEmit` will still show errors in `route.ts` and `src/app/page.tsx`. Those are fixed in Task 5. If the suite must be green per task, do Task 5's API edits now.
+- [ ] **Step 5: Checkpoint.** `git add -- src/lib/server/review/service.mjs src/lib/server/review/service.d.mts tests/review-postgres.test.mjs`, subject `feat: replace activation allowances with daily review caps`.
 
 ### Task 3: Again repeats once, snapshot-scoped early review, Review more
 
@@ -145,10 +145,10 @@ test('a version-1 snapshot session still renders, accepts an answer and complete
 // write a session row with policyVersion:1 entries directly, then sessionView/commitResponse/rate
 ```
 
-- [ ] **Step 2: Run them and confirm they fail.** `rtk bun run test:review` should show the new tests failing.
+- [ ] **Step 2: Run them and confirm they fail.** `bun run test:review` should show the new tests failing.
 - [ ] **Step 3: Implement the rules above.**
-- [ ] **Step 4: Run them and confirm they pass.** `rtk bun run test:review` should pass.
-- [ ] **Step 5: Checkpoint.** `rtk git add -- src/lib/server/review/service.mjs tests/review-postgres.test.mjs`, subject `feat: repeat missed cards in-session and add review more`.
+- [ ] **Step 4: Run them and confirm they pass.** `bun run test:review` should pass.
+- [ ] **Step 5: Checkpoint.** `git add -- src/lib/server/review/service.mjs tests/review-postgres.test.mjs`, subject `feat: repeat missed cards in-session and add review more`.
 
 ### Task 4: Kanji become one card (A6)
 
@@ -165,10 +165,10 @@ test('a version-1 snapshot session still renders, accepts an answer and complete
   - Rewrite `source-complete core creates exactly two independent objectives…` (l.131) to exactly one `kanji_meaning` objective.
   - Rewrite `contextual reading, vocabulary and kanji meaning successes never propagate…` (l.298): drop its contextual-reading half and keep the vocabulary/kanji independence.
   - Add `retire step retires reading cards, keeps their logs, and is idempotent`: seed a reading card with a ReviewLog, then run the dry run (`retired:0`), apply, and apply again (`found:0`). The log count is unchanged.
-- [ ] **Step 2: Run them and confirm they fail.** `rtk bun run test:review` should show those failures.
+- [ ] **Step 2: Run them and confirm they fail.** `bun run test:review` should show those failures.
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run them and confirm they pass.** `rtk bun run test:review` should pass.
-- [ ] **Step 5: Checkpoint.** `rtk git add -- src/lib/server/review/service.mjs scripts/retire-kanji-reading-cards.mjs tests/review-postgres.test.mjs`, subject `feat: single kanji recall card and reading-card retire script`.
+- [ ] **Step 4: Run them and confirm they pass.** `bun run test:review` should pass.
+- [ ] **Step 5: Checkpoint.** `git add -- src/lib/server/review/service.mjs scripts/retire-kanji-reading-cards.mjs tests/review-postgres.test.mjs`, subject `feat: single kanji recall card and reading-card retire script`.
 
 ### Task 5: API, review screen and dashboard
 
@@ -188,14 +188,14 @@ test('a version-1 snapshot session still renders, accepts an answer and complete
 - Test: `tests/browser/review.spec.ts`
 
 - [ ] **Step 1: Update the browser test.** Its start button is "Start daily review". Add `a missed card returns once labelled Again`, at desktop and 375 px.
-- [ ] **Step 2: Run it and confirm it fails.** `rtk bun run test:review:browser` should fail.
+- [ ] **Step 2: Run it and confirm it fails.** `bun run test:review:browser` should fail.
 - [ ] **Step 3: Implement.** Read the repo's Next docs under `node_modules/next/dist/docs/` for route and page conventions first.
 - [ ] **Step 4: Run the checks and confirm they pass.**
-  - `rtk bun run test:review:browser` passes.
-  - `rtk proxy npx tsc --noEmit` is clean.
-  - `rtk bun run lint` is clean.
-  - `rtk bun run test` passes.
-- [ ] **Step 5: Checkpoint.** `rtk git add -- src/app/api/review/route.ts src/components/review.tsx src/app/page.tsx src/components/review-caps.tsx src/components/activation-controls.tsx src/app/globals.css src/lib/server/review/service.mjs src/lib/server/review/service.d.mts tests/browser/review.spec.ts`, subject `feat: daily review screen and caps dashboard`.
+  - `bun run test:review:browser` passes.
+  - `npx tsc --noEmit` is clean.
+  - `bun run lint` is clean.
+  - `bun run test` passes.
+- [ ] **Step 5: Checkpoint.** `git add -- src/app/api/review/route.ts src/components/review.tsx src/app/page.tsx src/components/review-caps.tsx src/components/activation-controls.tsx src/app/globals.css src/lib/server/review/service.mjs src/lib/server/review/service.d.mts tests/browser/review.spec.ts`, subject `feat: daily review screen and caps dashboard`.
 
 ### Task 6: Match game
 
@@ -236,10 +236,10 @@ test('kanji match answer pairs hiragana reading with meaning, meaning only when 
 // tests/browser/match.spec.ts: complete a round with one deliberate miss; the time shown ≥ 1.0 s; mobile 375 px
 ```
 
-- [ ] **Step 2: Run them and confirm they fail.** `rtk proxy node --test tests/match-pairs.test.mjs` and `rtk bun run test:review` should fail.
+- [ ] **Step 2: Run them and confirm they fail.** `node --test tests/match-pairs.test.mjs` and `bun run test:review` should fail.
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the checks and confirm they pass.** `rtk bun run test`, `rtk bun run test:review`, `rtk bun run test:review:browser`, `rtk proxy npx tsc --noEmit` and `rtk bun run lint` should all pass.
-- [ ] **Step 5: Checkpoint.** `rtk git add -- src/lib/server/practice/match.mjs src/lib/server/practice/match.d.mts src/app/api/practice/match/route.ts src/components/match-game.tsx src/app/practice/match/page.tsx src/app/practice/page.tsx scripts/test-review-postgres.mjs tests/match-pairs.test.mjs tests/review-postgres.test.mjs tests/browser/match.spec.ts`, subject `feat: add read-only match practice game`.
+- [ ] **Step 4: Run the checks and confirm they pass.** `bun run test`, `bun run test:review`, `bun run test:review:browser`, `npx tsc --noEmit` and `bun run lint` should all pass.
+- [ ] **Step 5: Checkpoint.** `git add -- src/lib/server/practice/match.mjs src/lib/server/practice/match.d.mts src/app/api/practice/match/route.ts src/components/match-game.tsx src/app/practice/match/page.tsx src/app/practice/page.tsx scripts/test-review-postgres.mjs tests/match-pairs.test.mjs tests/review-postgres.test.mjs tests/browser/match.spec.ts`, subject `feat: add read-only match practice game`.
 
 ### Task 7: Docs, amendment A6 and real-DB rollout
 
@@ -251,8 +251,8 @@ test('kanji match answer pairs hiragana reading with meaning, meaning only when 
 - [ ] **Step 1: Write the docs.**
 - [ ] **Step 2: Real-DB rollout.** Ask the learner before each real-DB write.
   1. Back up the study database with the existing restore/backup workflow in `docs/database-import.md`.
-  2. Run `rtk proxy node scripts/retire-kanji-reading-cards.mjs` (dry run) and report `found`.
+  2. Run `node scripts/retire-kanji-reading-cards.mjs` (dry run) and report `found`.
   3. On approval, run it with `--apply`.
   4. Run a read-only check that `startSession` would select ≤ 100 vocabulary and ≤ 40 kanji, without starting a session, and report the counts only.
 - [ ] **Step 3: Run the final full verification** (the commands in Global Constraints). Paste the pass/fail counts into the handoff.
-- [ ] **Step 4: Checkpoint.** `rtk git add -- FINALIZED_PROJECT_PLAN.md docs/architecture.md docs/tooling_Verification.md docs/sprint-recall-handoff.md docs/plans/2026-10-26-sprint-recall-and-match.md docs/plans/2026-10-26-sprint-recall-and-match-implementation.md`, subject `docs: record sprint recall amendment A6 and handoff`.
+- [ ] **Step 4: Checkpoint.** `git add -- FINALIZED_PROJECT_PLAN.md docs/architecture.md docs/tooling_Verification.md docs/sprint-recall-handoff.md docs/plans/2026-10-26-sprint-recall-and-match.md docs/plans/2026-10-26-sprint-recall-and-match-implementation.md`, subject `docs: record sprint recall amendment A6 and handoff`.

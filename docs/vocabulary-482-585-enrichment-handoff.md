@@ -15,7 +15,7 @@ Graphify required: no; this is private content enrichment and a sanitized docume
 Manual staging for this documentation only:
 
 ```powershell
-rtk git add -- docs/vocabulary-482-585-enrichment-handoff.md
+git add -- docs/vocabulary-482-585-enrichment-handoff.md
 ```
 
 Suggested commit subject: `docs: record vocabulary 482–585 enrichment`

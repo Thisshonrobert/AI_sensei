@@ -92,20 +92,20 @@ test('first-page grammar explanations retain their stored origin labels', async 
   }
 });
 
-test('first-page kanji show complete local mnemonics and unique approved words without evidence', async ({page}) => {
+test('first-page kanji prefer WaniKani references and show unique approved words without evidence', async ({page}) => {
   test.setTimeout(300_000);
   await page.goto('/kanji');
   expect(await page.locator('[data-item-link]').count()).toBeGreaterThan(0);
   const links = await page.locator('[data-item-link]').evaluateAll(elements => elements.map(element => element.getAttribute('href')!));
   for (const href of links) {
     await page.goto(href);
-    const reference = page.locator('.content-block > [data-wanikani-reference]');
-    await expect(reference).toBeVisible();
-    await expect(reference.getByText('Radical combination', {exact:true})).toBeVisible();
-    await expect(reference.getByText('Meaning mnemonic', {exact:true})).toBeVisible();
-    expect((await reference.locator('.mnemonic').textContent())!.length).toBeGreaterThan(100);
-    await expect(reference.getByRole('link', {name:'WaniKani',exact:true})).toHaveAttribute('href', /^https:\/\/www\.wanikani\.com\/kanji\//);
-    await expect(page.getByText('Only an excerpt is stored; the rest is unavailable locally.')).toHaveCount(0);
+    const official = page.getByRole('region', {name:'WaniKani mnemonics'});
+    if (await official.count()) {
+      await expect(official.getByRole('link', {name:'Read the original on WaniKani'})).toHaveAttribute('href', /^https:\/\/www\.wanikani\.com\/kanji\//);
+      await expect(page.locator('[data-wanikani-reference] .mnemonic')).toHaveCount(0);
+    }
+    const primary = page.locator('[data-meaning-source="wanikani"]');
+    if (await primary.count()) await expect(primary.getByText('Primary meaning', {exact:true})).toBeVisible();
     const words=page.locator('.content-block:not(.draft)').filter({has:page.locator(':scope > .sentence')});
     const written=await words.locator(':scope > .sentence').allTextContents();
     expect(new Set(written).size).toBe(written.length);

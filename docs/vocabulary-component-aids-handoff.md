@@ -19,12 +19,12 @@ Private artifacts remain under `private-data/imports/vocabulary-components-20261
 ## Verification actually run
 
 - Independent audit's Node assertions: 108 identity/readings/reconstructions; 212 kana display components with dictionary-supported meanings; original boxes and suggestions preserved; no unresolved display reading/meaning fields.
-- `rtk proxy bun.cmd run test`: 20 passed, 25 database checks skipped by the ordinary unit runner. Focused component tests first failed with missing behavior and then passed; rerun after final identity-validation adjustment: 2 passed.
-- `rtk proxy bun.cmd run lint`, `typecheck`, and `build`: passed with their actual commands. Bun/local PostgreSQL access needed approved execution outside the sandbox.
-- `rtk proxy bun.cmd run test:review:browser`: 3 isolated PostgreSQL fixture checks and 7 production Edge browser flows passed. The initial new fixture failed on immutable-link transaction requirements; the next run exposed over-restrictive validation of existing whole-word notation. Both were corrected before the passing run.
-- `rtk proxy node .local/publish-vocabulary-component-aids.mjs`: exact approved promotion succeeded; unchanged canonical fields and six learner/history tables confirmed.
-- `rtk proxy node .local/verify-published-component-ui.mjs`: all 108 published current aid mappings, 212 components, four real corrected detail pages, flashcard conceal/reveal, mobile wrapping, zero non-GET requests, and unchanged learner history passed. Desktop/mobile tile screenshots inspected privately.
-- `rtk git diff --check`: passed. No Git mutations executed.
+- `bun.cmd run test`: 20 passed, 25 database checks skipped by the ordinary unit runner. Focused component tests first failed with missing behavior and then passed; rerun after final identity-validation adjustment: 2 passed.
+- `bun.cmd run lint`, `typecheck`, and `build`: passed with their actual commands. Bun/local PostgreSQL access needed approved execution outside the sandbox.
+- `bun.cmd run test:review:browser`: 3 isolated PostgreSQL fixture checks and 7 production Edge browser flows passed. The initial new fixture failed on immutable-link transaction requirements; the next run exposed over-restrictive validation of existing whole-word notation. Both were corrected before the passing run.
+- `node .local/publish-vocabulary-component-aids.mjs`: exact approved promotion succeeded; unchanged canonical fields and six learner/history tables confirmed.
+- `node .local/verify-published-component-ui.mjs`: all 108 published current aid mappings, 212 components, four real corrected detail pages, flashcard conceal/reveal, mobile wrapping, zero non-GET requests, and unchanged learner history passed. Desktop/mobile tile screenshots inspected privately.
+- `git diff --check`: passed. No Git mutations executed.
 - Independent bounded code review: no blocking findings; reviewer independently reran the two selector tests successfully. It reviewed the recorded browser/build/database evidence without rerunning those checks.
 - After the learner requested removal of tile commentary, `build`, `lint`, and `git diff --check` passed again; the isolated runner passed 3 PostgreSQL fixture checks and 7 browser flows, including explicit absence of contextual notes, dictionary-form labels, and the supplementary heading. This presentation-only edit did not write to the real database.
 
@@ -37,7 +37,7 @@ Integration prerequisite: existing uncommitted Phase 3/frontend work supplies th
 Excluded: other pre-existing dirty implementation/docs/schema/config files, AGENTS.md, the unchanged Master Plan, graphify-out/cache and manifest, private-data, `.local/` audit/publication scripts and screenshots, credentials, generated output, and synthetic databases. These database additions are local private content; committing frontend code does not transfer them to another database.
 
 ```powershell
-rtk git add -- src/lib/server/content/vocabulary-components.mjs src/lib/server/content/vocabulary-components.d.mts src/components/vocabulary-components.tsx src/components/reference.tsx src/app/globals.css tests/vocabulary-components.test.mjs tests/browser/browse.spec.ts docs/vocabulary-component-aids-handoff.md docs/phase-3-frontend-followup.md
+git add -- src/lib/server/content/vocabulary-components.mjs src/lib/server/content/vocabulary-components.d.mts src/components/vocabulary-components.tsx src/components/reference.tsx src/app/globals.css tests/vocabulary-components.test.mjs tests/browser/browse.spec.ts docs/vocabulary-component-aids-handoff.md docs/phase-3-frontend-followup.md
 ```
 
 Suggested commit subject: `feat: display dictionary-checked vocabulary component aids`

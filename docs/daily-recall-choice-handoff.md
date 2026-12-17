@@ -64,14 +64,14 @@ The learner reported that reading the answer before the quiz made the choice tri
 ## Verification commands and results
 
 ```powershell
-rtk proxy node --test --test-isolation=none tests/review-timing.test.mjs
-rtk proxy node --test --test-isolation=none tests/review-choices.test.mjs tests/review-scheduler.test.mjs tests/review-timing.test.mjs
-rtk bun run test:review
-rtk bun run lint
-rtk bun run typecheck
-rtk bun run build
-rtk bun run test:review:browser
-rtk proxy node scripts/repair-session-timing.mjs
+node --test --test-isolation=none tests/review-timing.test.mjs
+node --test --test-isolation=none tests/review-choices.test.mjs tests/review-scheduler.test.mjs tests/review-timing.test.mjs
+bun run test:review
+bun run lint
+bun run typecheck
+bun run build
+bun run test:review:browser
+node scripts/repair-session-timing.mjs
 ```
 
 - Timing unit tests: 2 passed.
@@ -108,13 +108,13 @@ None. This work did not verify PDFs, textbook facts, readings, meanings or the r
 Do not stage the pre-existing untracked files. Suggested scoped commands and subjects:
 
 ```powershell
-rtk git add -- src/lib/server/review/timing.mjs src/lib/server/review/timing.d.mts src/lib/server/review/text.mjs src/lib/server/review/text.d.mts src/lib/server/review/choices.mjs src/lib/server/review/choices.d.mts src/lib/server/review/service.mjs src/lib/server/review/service.d.mts src/app/api/review/route.ts src/components/review.tsx src/app/globals.css scripts/repair-session-timing.mjs tests/review-timing.test.mjs tests/review-choices.test.mjs tests/review-postgres.test.mjs tests/browser/review.spec.ts
+git add -- src/lib/server/review/timing.mjs src/lib/server/review/timing.d.mts src/lib/server/review/text.mjs src/lib/server/review/text.d.mts src/lib/server/review/choices.mjs src/lib/server/review/choices.d.mts src/lib/server/review/service.mjs src/lib/server/review/service.d.mts src/app/api/review/route.ts src/components/review.tsx src/app/globals.css scripts/repair-session-timing.mjs tests/review-timing.test.mjs tests/review-choices.test.mjs tests/review-postgres.test.mjs tests/browser/review.spec.ts
 ```
 
 Suggested subject: `feat: add segmented recall timing and objective paired-choice recall`
 
 ```powershell
-rtk git add -- FINALIZED_PROJECT_PLAN.md docs/architecture.md docs/tooling_Verification.md docs/daily-recall-choice-handoff.md docs/plans/2026-10-18-daily-recall-choice-mode.md
+git add -- FINALIZED_PROJECT_PLAN.md docs/architecture.md docs/tooling_Verification.md docs/daily-recall-choice-handoff.md docs/plans/2026-10-18-daily-recall-choice-mode.md
 ```
 
 Suggested subject: `docs: record paired-choice recall amendment and verification`

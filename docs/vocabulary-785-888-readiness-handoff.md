@@ -14,8 +14,8 @@ The worker performed three repair passes, exceeding the workflow's two-pass limi
 
 Continuation prompt:
 
-> Recommended model: `gpt-6-sol`, reasoning effort `medium`, for a bounded contextual review. Resume `private-data/imports/vocab-0785-0888-20261012/checkpoint-final.json` with `rtk proxy node scripts/pdf-batch.mjs resume`. Read the relevant plan, enrichment prompt and final verification report. Preserve originals and all earlier evidence. Review only remaining uncertainties and prepare exact review decisions; do not infer source verification, approve or promote content, reset unknown per-field attempts, or silently resume enrichment beyond the recorded repair limit. No next source PDF pages have been established.
+> Recommended model: `gpt-6-sol`, reasoning effort `medium`, for a bounded contextual review. Resume `private-data/imports/vocab-0785-0888-20261012/checkpoint-final.json` with `node scripts/pdf-batch.mjs resume`. Read the relevant plan, enrichment prompt and final verification report. Preserve originals and all earlier evidence. Review only remaining uncertainties and prepare exact review decisions; do not infer source verification, approve or promote content, reset unknown per-field attempts, or silently resume enrichment beyond the recorded repair limit. No next source PDF pages have been established.
 
-Manual handoff: `rtk git add -- docs/vocabulary-785-888-readiness-handoff.md`
+Manual handoff: `git add -- docs/vocabulary-785-888-readiness-handoff.md`
 
 Suggested commit subject: `Document vocabulary 785–888 staging and enrichment readiness`

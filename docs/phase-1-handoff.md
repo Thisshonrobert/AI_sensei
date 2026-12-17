@@ -11,7 +11,7 @@ Implementation: none. Documentation: docs/graphify.md and this handoff. Excluded
 Manual Git handoff:
 
 `powershell
-rtk git add -- graphify-out/graph.json graphify-out/GRAPH_REPORT.md graphify-out/graph.html docs/graphify.md docs/phase-1-handoff.md
+git add -- graphify-out/graph.json graphify-out/GRAPH_REPORT.md graphify-out/graph.html docs/graphify.md docs/phase-1-handoff.md
 `
 
 Suggested commit subject: docs: add Phase 1 Graphify index
@@ -49,12 +49,12 @@ Authority: Master Plan §§2–4, 16, 18; the user's explicit acceptance of the 
 
 | Command / check | Result |
 |---|---|
-| `rtk bun run test` | 11 passed; 9 PostgreSQL checks skipped intentionally |
-| `rtk bun run test:canonical` | 9 passed in fresh isolated PostgreSQL; no real fixture writes |
-| `rtk bun run lint` | Passed |
-| `rtk bun run typecheck` | Passed, including real Next route generation |
-| `rtk bun run build` | Passed, all reference routes server-rendered on Node |
-| `rtk bun run test:browser` | Passed in installed Edge against the real accepted reference library |
+| `bun run test` | 11 passed; 9 PostgreSQL checks skipped intentionally |
+| `bun run test:canonical` | 9 passed in fresh isolated PostgreSQL; no real fixture writes |
+| `bun run lint` | Passed |
+| `bun run typecheck` | Passed, including real Next route generation |
+| `bun run build` | Passed, all reference routes server-rendered on Node |
+| `bun run test:browser` | Passed in installed Edge against the real accepted reference library |
 | Private real staging/canonical repeat checks | No duplicate records; persistent metadata/counts unchanged |
 | Private preservation check | Three raw and staged sources plus 171 canonical source payloads unchanged |
 | Desktop/mobile visual inspection | Reference shelf inspected at 1280 px and 375 px; local images ignored |
@@ -133,7 +133,7 @@ Suggested subject: `feat: complete phase 1 imports and source-aware reference ap
 From the repository root, inspect the combined diff and then stage only this intended bundle:
 
 ```powershell
-rtk git add -- package.json bun.lock package-lock.json tsconfig.json next-env.d.ts next.config.ts postcss.config.mjs eslint.config.mjs playwright.config.ts 'src/app/layout.tsx' 'src/app/globals.css' 'src/app/page.tsx' 'src/app/error.tsx' 'src/app/loading.tsx' 'src/app/not-found.tsx' 'src/app/[kind]/page.tsx' 'src/app/[kind]/[id]/page.tsx' 'src/app/sources/page.tsx' 'src/app/sources/[id]/page.tsx' src/components/reference.tsx src/lib/server/db.ts src/lib/server/content/catalog.ts src/lib/server/content/catalog-input.ts src/lib/server/content/canonical-import.mjs tests/canonical-import.test.mjs tests/canonical-postgres.test.mjs tests/catalog-queries.test.mjs tests/browser/catalog.spec.ts AGENTS.md README.md docs/database-import.md docs/repository-structure.md docs/tooling_Verification.md docs/implementation-workflow.md docs/graphify.md docs/phase-1-handoff.md docs/plans/2026-10-05-phase-1.md src/app/README.md src/components/README.md src/lib/server/content/README.md tests/README.md
+git add -- package.json bun.lock package-lock.json tsconfig.json next-env.d.ts next.config.ts postcss.config.mjs eslint.config.mjs playwright.config.ts 'src/app/layout.tsx' 'src/app/globals.css' 'src/app/page.tsx' 'src/app/error.tsx' 'src/app/loading.tsx' 'src/app/not-found.tsx' 'src/app/[kind]/page.tsx' 'src/app/[kind]/[id]/page.tsx' 'src/app/sources/page.tsx' 'src/app/sources/[id]/page.tsx' src/components/reference.tsx src/lib/server/db.ts src/lib/server/content/catalog.ts src/lib/server/content/catalog-input.ts src/lib/server/content/canonical-import.mjs tests/canonical-import.test.mjs tests/canonical-postgres.test.mjs tests/catalog-queries.test.mjs tests/browser/catalog.spec.ts AGENTS.md README.md docs/database-import.md docs/repository-structure.md docs/tooling_Verification.md docs/implementation-workflow.md docs/graphify.md docs/phase-1-handoff.md docs/plans/2026-10-05-phase-1.md src/app/README.md src/components/README.md src/lib/server/content/README.md tests/README.md
 ```
 
 At the Phase 1 implementation handoff, Graphify was required after integration. The post-integration refresh is recorded in the follow-up at the top of this document.

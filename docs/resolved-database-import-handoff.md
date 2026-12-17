@@ -15,7 +15,7 @@ Actual verification: eight importer tests and seven canonical/catalog/study-cont
 Manual Git handoff:
 
 ```powershell
-rtk git add -- docs/resolved-database-import-handoff.md
+git add -- docs/resolved-database-import-handoff.md
 ```
 
 Suggested commit subject: `docs: record accepted database intake and remaining review`

@@ -12,6 +12,9 @@ import { resolveKanjiMeanings } from '@/lib/server/content/kanji-meanings.mjs';
 import { referencePresentation } from '@/lib/server/content/reference-presentation.mjs';
 import { EntryNavigation } from '@/components/entry-navigation';
 import { MarkStudied } from '@/components/mark-studied';
+import { RecallMode, RecallAnswer, StudyExamples } from '@/components/active-recall';
+import { ContrastQuiz } from '@/components/contrast-quiz';
+import { comparisonRounds } from '@/lib/contrast';
 import { LOCAL_USER_ID, studyStatus } from '@/lib/server/review/service.mjs';
 import { savedContexts } from '@/lib/server/generation/service.mjs';
 import { kanjiReferencePayloads, loadWaniKaniReference, storedWaniKaniReference, storedWaniKaniUrl } from '@/lib/server/content/wanikani-mnemonics';
@@ -36,8 +39,13 @@ export default async function Detail({params}: {params: Promise<{kind: string; i
   const questions=otherReferences.filter(({content}) => content.kind==='question');
   // Highlights must use the English meaning actually shown (book or approved supplement), not the raw book field.
   const shownMeanings=item.kanji?resolveKanjiMeanings(contents,item.kanji.meaningsJson).meanings.flatMap(m=>m.split(/[\/;,]/).map(x=>x.trim()).filter(x=>/^[A-Za-z][A-Za-z' -]*$/.test(x))):undefined;
-  const references=referencePresentation(otherReferences.filter(({content}) => content.kind!=='question').map(link=>link.content));
+  // Unresolved drafts still feed sentence supplements inside referencePresentation, but are never shown as their own boxes.
+  const references=referencePresentation(otherReferences.filter(({content}) => content.kind!=='question').map(link=>link.content)).filter(({content}) => content.status!=='draft');
+  const rounds = comparisonRounds(comparisons);
   return <><Link className="back" href={`/${kind}`}>← {titles[kind]}</Link><EntryNavigation kind={kind} {...neighbors}><h1 lang="ja" className="japanese item-title">{name(item)}</h1></EntryNavigation>
+    {rounds.length > 0 && <ContrastQuiz key={id} rounds={rounds} />}
+    <RecallMode key={id}>
+    <RecallAnswer kind={kind}>
     <ItemFacts item={item} primaryKanjiMeaning={mnemonic?.primaryMeaning}/>
     <MarkStudied itemId={id} initial={completion}/>
     <Comparisons comparisons={comparisons}/>
@@ -47,8 +55,14 @@ export default async function Detail({params}: {params: Promise<{kind: string; i
       <KanjiStudyLinks id="similar-kanji" title="Visually similar kanji" entries={related.similar}/>
       <KanjiStudyLinks id="found-in-vocabulary" title="Found in vocabulary" entries={related.vocabulary}/>
     </>}
-    <section><h2>Examples &amp; study notes</h2>{references.length ? references.map(({content,reading,supplement}) => <ContentBlock key={content.id} content={content} targetMeanings={shownMeanings} meaningSupplement={supplement} displayReading={reading} showEvidence={false} showMnemonic={!mnemonic && (!item.kanji || content.status !== 'approved' || !!content.successor)} showRadicals={!item.kanji}/>) : <p className="empty">No examples supplied.</p>}{item.contentLinks.length===120 && <p className="notice">Showing the first 120 linked references. Browse sources for more.</p>}</section>
+    <section><h2>Examples &amp; study notes</h2>{references.length ? <StudyExamples itemId={id} entries={references.map(({content,reading,supplement}) => ({
+      id: content.id,
+      eligible: content.kind === 'sentence' && content.status === 'approved' && !content.successor && !!object(content.payloadJson).japanese,
+      block: <ContentBlock content={content} targetMeanings={shownMeanings} meaningSupplement={supplement} displayReading={reading} showEvidence={false} showMnemonic={!mnemonic && (!item.kanji || content.status !== 'approved' || !!content.successor)} showRadicals={!item.kanji}/>
+    }))}/> : <p className="empty">No examples supplied.</p>}{item.contentLinks.length===120 && <p className="notice">Showing the first 120 linked references. Browse sources for more.</p>}</section>
     {questions.length>0 && <details><summary>Reference questions · {questions.length}</summary>{questions.map(({content}) => <ContentBlock key={content.id} content={content} showEvidence={false}/>)}</details>}
     <Dictionary itemId={id}/>
+    </RecallAnswer>
+    </RecallMode>
   </>;
 }

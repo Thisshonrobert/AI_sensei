@@ -21,5 +21,7 @@ services:
         sync: false
       - key: GEMINI_FREE_TIER_CONFIRMED
         sync: false
+      - key: WANIKANI_API_TOKEN
+        sync: false
       - key: APP_PASSWORD
         sync: false

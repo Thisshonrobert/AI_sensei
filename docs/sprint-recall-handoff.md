@@ -76,19 +76,19 @@ None. No PDFs, readings or meanings were verified. Match and choice text come fr
 ## Git handoff (manual only)
 
 ```powershell
-rtk git add -- src/lib/server/review/selection.mjs src/lib/server/review/selection.d.mts src/lib/server/review/service.mjs src/lib/server/review/service.d.mts scripts/retire-kanji-reading-cards.mjs scripts/test-review-postgres.mjs tests/review-selection.test.mjs tests/review-postgres.test.mjs
+git add -- src/lib/server/review/selection.mjs src/lib/server/review/selection.d.mts src/lib/server/review/service.mjs src/lib/server/review/service.d.mts scripts/retire-kanji-reading-cards.mjs scripts/test-review-postgres.mjs tests/review-selection.test.mjs tests/review-postgres.test.mjs
 ```
 
 Suggested subject: `feat: sprint daily recall caps, retrievability order and in-session repeats`
 
 ```powershell
-rtk git add -- src/app/api/review/route.ts src/components/review.tsx src/components/review-caps.tsx src/components/activation-controls.tsx src/app/page.tsx src/app/globals.css src/lib/server/practice/match.mjs src/lib/server/practice/match.d.mts src/app/api/practice/match/route.ts src/components/match-game.tsx src/app/practice/match/page.tsx src/app/practice/page.tsx tests/match-pairs.test.mjs tests/browser/review.spec.ts
+git add -- src/app/api/review/route.ts src/components/review.tsx src/components/review-caps.tsx src/components/activation-controls.tsx src/app/page.tsx src/app/globals.css src/lib/server/practice/match.mjs src/lib/server/practice/match.d.mts src/app/api/practice/match/route.ts src/components/match-game.tsx src/app/practice/match/page.tsx src/app/practice/page.tsx tests/match-pairs.test.mjs tests/browser/review.spec.ts
 ```
 
 Suggested subject: `feat: daily review screen, caps editor and read-only match game`
 
 ```powershell
-rtk git add -- FINALIZED_PROJECT_PLAN.md docs/architecture.md docs/tooling_Verification.md docs/sprint-recall-handoff.md docs/plans/2026-10-26-sprint-recall-and-match.md docs/plans/2026-10-26-sprint-recall-and-match-implementation.md
+git add -- FINALIZED_PROJECT_PLAN.md docs/architecture.md docs/tooling_Verification.md docs/sprint-recall-handoff.md docs/plans/2026-10-26-sprint-recall-and-match.md docs/plans/2026-10-26-sprint-recall-and-match-implementation.md
 ```
 
 Suggested subject: `docs: record sprint recall amendment A6 and handoff`

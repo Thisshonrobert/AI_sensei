@@ -7,13 +7,13 @@ Kanji recall cards must store an approved English gloss (the same printable-ASCI
 Commands run in this implementation:
 
 ```powershell
-rtk proxy node --test --test-isolation=none tests/kanji-meanings.test.mjs tests/review-choices.test.mjs tests/review-scheduler.test.mjs
-rtk bun run test:review
-rtk bun run test
-rtk bun run lint
-rtk bun run typecheck
-rtk proxy node scripts/repair-kanji-meaning-cards.mjs
-rtk proxy node scripts/repair-kanji-meaning-cards.mjs --apply
+node --test --test-isolation=none tests/kanji-meanings.test.mjs tests/review-choices.test.mjs tests/review-scheduler.test.mjs
+bun run test:review
+bun run test
+bun run lint
+bun run typecheck
+node scripts/repair-kanji-meaning-cards.mjs
+node scripts/repair-kanji-meaning-cards.mjs --apply
 ```
 
 - Unit suites 18/18 (kanji-meanings resolver flags, choices, scheduler); `test:review` 41/41 including two new tests: "Japanese-only kanji wording stays excluded until an approved English gloss exists" and "repair retires stale Japanese-meaning cards and recreation stores the approved gloss"; full `bun run test` 153 pass / 0 fail (77 PostgreSQL-gated skips); lint and typecheck clean.
@@ -25,13 +25,13 @@ rtk proxy node scripts/repair-kanji-meaning-cards.mjs --apply
 Amendment A6. Commands run in this implementation (Node runs server and tests; `bun run build` must precede the browser runner because Playwright serves `next start`):
 
 ```powershell
-rtk proxy node --test tests/review-selection.test.mjs tests/match-pairs.test.mjs
-rtk bun run test
-rtk bun run test:review
-rtk proxy npx tsc --noEmit
-rtk bun run lint
-rtk bun run build
-rtk bun run test:review:browser
+node --test tests/review-selection.test.mjs tests/match-pairs.test.mjs
+bun run test
+bun run test:review
+npx tsc --noEmit
+bun run lint
+bun run build
+bun run test:review:browser
 ```
 
 - Baseline before the change: `bun run test` 126 pass / 0 fail (62 skipped); `test:review` 26/26.
@@ -46,13 +46,13 @@ Scope: Master Plan §§8–10 and 18–19, amendment **A4**, and [architecture.m
 ### Automated checks (run in this implementation; Node executes server/tests)
 
 ```powershell
-rtk proxy node --test --test-isolation=none tests/review-timing.test.mjs
-rtk proxy node --test --test-isolation=none tests/review-choices.test.mjs tests/review-scheduler.test.mjs tests/review-timing.test.mjs
-rtk bun run test:review
-rtk bun run lint
-rtk bun run typecheck
-rtk bun run build
-rtk bun run test:review:browser
+node --test --test-isolation=none tests/review-timing.test.mjs
+node --test --test-isolation=none tests/review-choices.test.mjs tests/review-scheduler.test.mjs tests/review-timing.test.mjs
+bun run test:review
+bun run lint
+bun run typecheck
+bun run build
+bun run test:review:browser
 ```
 
 Results:
@@ -73,7 +73,7 @@ Notes on the test environment:
 ### Read-only real-database check
 
 ```powershell
-rtk proxy node scripts/repair-session-timing.mjs
+node scripts/repair-session-timing.mjs
 ```
 
 Dry run output: `{"open":1,"stale":1,"apply":false}`. `--apply` was **not** run; the open session remains resumable and will start a fresh segment when the client resumes it.
@@ -91,11 +91,11 @@ A second read-only script (`.local`, not tracked) rebuilt the core-kanji meaning
 Amendment A5 removes the forced study-first gate for new cards. A new card renders the same four-option (or typed) recall form as an active card; the first `commitResponse` performs the introduction transaction, then reveal and rating follow. The stored study reference is a collapsed **Read this card** control after reveal. No migration or dependency was added.
 
 ```powershell
-rtk bun run lint
-rtk bun run typecheck
-rtk bun run test:review
-rtk bun run build
-rtk bun run test:review:browser
+bun run lint
+bun run typecheck
+bun run test:review
+bun run build
+bun run test:review:browser
 ```
 
 - `lint` and `typecheck`: clean.
@@ -114,7 +114,7 @@ The later passage-only refinement supersedes the eight-target UI sample. Practic
 
 Phase 4 including Graphify is learner-accepted; Phase 5 implementation is authorized. Manual export/import and optional Gemini drafts retain provenance; approved kuromoji supplies independent local analysis. Reading aids, exact human publication, saved contexts, generated-question eligibility and retirement are implemented. API calls remain gated on actual project Free Tier confirmation; model review only recommends ungraded practice. See [progress and actual evidence](phase-5-handoff.md).
 
-`rtk proxy bun.cmd run test:generation` creates a new synthetic localhost database. `rtk proxy bun.cmd run test:generation:browser` uses a dynamically selected free port and an isolated database, preserving existing study servers. Neither populates the learner's library. Node executes both runners; private logs stay under `.local/`.
+`bun.cmd run test:generation` creates a new synthetic localhost database. `bun.cmd run test:generation:browser` uses a dynamically selected free port and an isolated database, preserving existing study servers. Neither populates the learner's library. Node executes both runners; private logs stay under `.local/`.
 
 ## Phase 4 flexible-study extension — 8 October 2026
 
@@ -125,10 +125,10 @@ Explicit study recording, waiting-pool counts and configurable activation allowa
 The learner accepted Phase 3 and authorized Phase 4. Assessment uses `/weekly` and `/api/assessment`, an explicit reviewed bank intake, persisted selection/answers, server reading deadlines, assisted continuation and self/rule outcome reports. See [Phase 4 handoff](phase-4-handoff.md) for final actual verification and remaining live-content approval, and [bank contract](assessment-bank.md) for intake. The earlier pending Phase 3 statements below are historical. The active `.env` and process connection were classified as local during this implementation; the explicit Neon target is retained separately, without an automatic switch or sync.
 
 ```powershell
-rtk proxy bun.cmd run test:assessment
-rtk proxy bun.cmd run build
-rtk proxy bun.cmd run test:assessment:browser
-rtk proxy bun.cmd run test:assessment:neon
+bun.cmd run test:assessment
+bun.cmd run build
+bun.cmd run test:assessment:browser
+bun.cmd run test:assessment:neon
 ```
 
 The first two test runners create distinct synthetic localhost databases; the Neon runner explicitly selects `POSTGRES_DATABASE_URL`, requires Neon/TLS and creates a separate database there. No real learner library is reset or populated with fixtures. Logs/target records stay in ignored `.local/`. Browser fixtures use port 3101, leaving an existing study server alone. Run only the applicable configured-target checks; Node executes database/server/import code.
@@ -139,7 +139,7 @@ Authority: Master Plan §§8, 16, 18–20. **Current scope: local PostgreSQL, pr
 
 Persistent cards, ts-fsrs 5.4.2, same-origin review transactions, daily caps and `/review` stop/resume are implemented. Phase 3 adds the daily dashboard, approved study backs/comparisons, explicit dictionary/attention, active timing and verified local recovery. Original PDF verification and the learner-paced Phase 3 acceptance session remain pending. See [Phase 3 handoff](phase-3-handoff.md) for current evidence and [recovery](backup-recovery.md) for exercised commands.
 
-New checks use Bun scripts with Node execution: `rtk proxy bun.cmd run test:review` creates an isolated PostgreSQL database and runs transaction/selection checks; `rtk proxy bun.cmd run test:review:browser` creates its own synthetic fixture and tests production Edge recall. Build first. The `.cmd` wrapper bypasses this session's blocked PowerShell Bun wrapper. Never run synthetic learner review tests against the real library. `test:browser` keeps the existing reference checks and skips the isolated review test unless its dedicated runner enables it.
+New checks use Bun scripts with Node execution: `bun.cmd run test:review` creates an isolated PostgreSQL database and runs transaction/selection checks; `bun.cmd run test:review:browser` creates its own synthetic fixture and tests production Edge recall. Build first. The `.cmd` wrapper bypasses this session's blocked PowerShell Bun wrapper. Never run synthetic learner review tests against the real library. `test:browser` keeps the existing reference checks and skips the isolated review test unless its dedicated runner enables it.
 
 Use the approved Next.js/React/TypeScript/Tailwind, Prisma/PostgreSQL, and Zod stack. Add `ts-fsrs` with phase-2 review behavior; pin and record its exact version. Evaluate the local Japanese analyzer when phase-5 validation needs it. Bun is the primary package manager/script runner by explicit user decision on 5 October 2026; retain Node for server/import execution. Do not copy Turborepo or Kafka from the Zapier reference. Docker Compose for local PostgreSQL was explicitly selected by the user for this task.
 
@@ -152,13 +152,13 @@ The application now implements actual lint/typecheck/build/start commands, recor
 Run from the repository root. The importer requires explicit input file paths; the real private batches must never be committed.
 
 ```powershell
-rtk bun install --frozen-lockfile
-rtk bunx prisma generate
-rtk proxy docker compose up -d --wait postgres
-rtk bunx prisma migrate deploy
-rtk bun run test
-rtk bun run import:sanitize --files '<grammar-json-path>' '<kanji-json-path>' '<vocabulary-json-path>'
-rtk bun run import:load --files '<grammar-json-path>' '<kanji-json-path>' '<vocabulary-json-path>'
+bun install --frozen-lockfile
+bunx prisma generate
+docker compose up -d --wait postgres
+bunx prisma migrate deploy
+bun run test
+bun run import:sanitize --files '<grammar-json-path>' '<kanji-json-path>' '<vocabulary-json-path>'
+bun run import:load --files '<grammar-json-path>' '<kanji-json-path>' '<vocabulary-json-path>'
 ```
 
 The three path arguments above are placeholders to replace with real paths, not commands that work unchanged. `import:sanitize` performs no database writes. `import:load` sanitizes first and loads unreviewed Source/ImportBatch data, preserving all records/questions and issues. Rerunning unchanged input must reuse the existing batch. No canonical approval, card activation or FSRS changes occur.
@@ -169,12 +169,12 @@ Bind the app/database locally. Keep database credentials and optional API keys s
 
 ## Command conventions
 
-The user-provided RTK instruction requires shell commands to start with `rtk`. Use supported filters or `rtk proxy <command>` for passthrough. Examples of read-only repository inspection:
+Read-only repository inspection commands:
 
 ```powershell
-rtk git status --short
-rtk git diff --check
-rtk proxy git ls-files --others --exclude-standard
+git status --short
+git diff --check
+git ls-files --others --exclude-standard
 ```
 
 `git diff --check` does not validate untracked file content. Inspect new documents and links separately. Stage/commit/push actions follow AGENTS.md's manual handoff unless explicitly authorized.
@@ -221,20 +221,20 @@ For each handoff record command, outcome, relevant environment, and limitations.
 
 ### Bounded canonical slice — 5 October 2026
 
-- `rtk proxy npm test`: nine passing unit/staging checks; eight PostgreSQL checks deliberately skipped here unless the isolated runner supplies its test URL. The original six staging tests remain passing.
-- `rtk proxy npm run test:canonical`: eight passing real PostgreSQL tests in a newly created `ai_sensei_canonical_test_<uuid>` database. The runner reads the local connection privately, creates a distinct localhost target, deploys versioned migrations there and never resets/writes fixture data into staging. Target names/logs are retained in ignored `.local/`; these synthetic targets are not a backup of the study database.
+- `npm test`: nine passing unit/staging checks; eight PostgreSQL checks deliberately skipped here unless the isolated runner supplies its test URL. The original six staging tests remain passing.
+- `npm run test:canonical`: eight passing real PostgreSQL tests in a newly created `ai_sensei_canonical_test_<uuid>` database. The runner reads the local connection privately, creates a distinct localhost target, deploys versioned migrations there and never resets/writes fixture data into staging. Target names/logs are retained in ignored `.local/`; these synthetic targets are not a backup of the study database.
 - Covered: exact approval/changed-payload invalidation, unchanged repeat/correction no-ops, real second-write SQL failure with full rollback, automatic exact kanji reuse with two source citations, vocabulary reading/POS/sense distinctions, grammar construction distinctions, immutable source/content/snapshot revisions, wrong typed/provenance rejection, independent dictionary evidence, partial batches/draft-question exclusion, read-only inventory and explicit edition confirmation.
-- `rtk proxy npx prisma validate` and `rtk proxy npx prisma generate`: succeeded with pinned Prisma 6.19.0. `rtk proxy npx prisma migrate deploy`: additive `20261005000000_canonical_import` and `20261005010000_content_link_guard` applied to the local staging database after isolated testing. The second migration closes a reproduced late-target-insertion gap without modifying the already applied first migration. No reset, volume removal or textbook promotion ran.
+- `npx prisma validate` and `npx prisma generate`: succeeded with pinned Prisma 6.19.0. `npx prisma migrate deploy`: additive `20261005000000_canonical_import` and `20261005010000_content_link_guard` applied to the local staging database after isolated testing. The second migration closes a reproduced late-target-insertion gap without modifying the already applied first migration. No reset, volume removal or textbook promotion ran.
 - Three real `import:canonical inventory` commands saved private dry-run inventories: grammar 25 records, kanji 38, vocabulary 108. All 171 remain blocked for source/edition/page/identity review; no record approval was created. Raw hashes and staged JSON still match preserved sanitizer-v2 evidence.
 - The private packet separately preserves dictionary URLs/snapshot hashes and AI link rationales. Its structure/count/reference checks do not verify transcription or approve dictionary senses/grammar links/answers. The user-confirmed absence of separate individual-kanji book glosses is recorded; nonempty extracted glosses still need origin checking.
 - Human-approved source review/pilot import, item/source pages and the remaining phase-1 gate are pending. §16's eventual card creation is explicitly deferred to §18 phase 2. No application build, lint, typecheck, browser flow, scheduler or backup restoration is claimed.
 
 ### Bun tooling migration — 5 October 2026
 
-- `rtk bun install --lockfile-only` migrated the npm lock. All 37 dependency package/version/integrity entries matched; `package-lock.json` was replaced by `bun.lock`, without dependency upgrades.
-- `rtk bun install --frozen-lockfile`: successful, no dependency changes. `rtk bunx prisma validate` and `rtk bunx prisma generate`: successful.
-- `rtk bun run test`: nine passed, eight PostgreSQL checks skipped as designed. `rtk bun run test:canonical`: eight real PostgreSQL checks passed in a fresh isolated target. Existing scripts still execute Node; use `bun run test`, since bare `bun test` selects Bun’s different test runner.
-- RTK supports native `bun`/`bunx` commands. No global RTK hook is needed for explicit prefixed commands. `rtk proxy` remains the passthrough fallback. On this host, sandboxed Bun execution could not read the working directory; the authorized local runs above succeeded outside that sandbox.
+- `bun install --lockfile-only` migrated the npm lock. All 37 dependency package/version/integrity entries matched; `package-lock.json` was replaced by `bun.lock`, without dependency upgrades.
+- `bun install --frozen-lockfile`: successful, no dependency changes. `bunx prisma validate` and `bunx prisma generate`: successful.
+- `bun run test`: nine passed, eight PostgreSQL checks skipped as designed. `bun run test:canonical`: eight real PostgreSQL checks passed in a fresh isolated target. Existing scripts still execute Node; use `bun run test`, since bare `bun test` selects Bun’s different test runner.
+- On this host, sandboxed Bun execution could not read the working directory; the authorized local runs above succeeded outside that sandbox.
 - Historical npm evidence above records the original commands; current workflow uses Bun. Real source approval, pilot promotion and application checks remain pending.
 
 ### Canonical promotion and reference application — 5 October 2026
@@ -242,21 +242,21 @@ For each handoff record command, outcome, relevant environment, and limitations.
 This evidence supersedes the earlier pending promotion/application status above; historical commands/results remain intact.
 
 - Pinned application dependencies: Next.js `16.3.8`, React/React DOM `19.3.0`, TypeScript `5.9.3`, Tailwind/PostCSS plugin `4.3.3`, ESLint `9.39.5`, eslint-config-next `16.3.8`, Playwright `1.63.0`. Prisma `6.19.0` and Zod `3.25.76` are unchanged. Bun scripts execute Node. Reference UI uses installed local fonts; no remote font fetch or AI call is required.
-- `rtk bun run test`: 11 passing unit/staging checks; 9 PostgreSQL checks skip unless the isolated runner supplies its URL. `rtk bun run test:canonical`: 9 passing real PostgreSQL checks in a fresh isolated target. Added cases cover acceptance with unknown edition, separately labelled supplements, uncertainty/hash gates, shared dictionary entries, parent ordering, correction history, citation omission/restoration and stable commit metadata.
+- `bun run test`: 11 passing unit/staging checks; 9 PostgreSQL checks skip unless the isolated runner supplies its URL. `bun run test:canonical`: 9 passing real PostgreSQL checks in a fresh isolated target. Added cases cover acceptance with unknown edition, separately labelled supplements, uncertainty/hash gates, shared dictionary entries, parent ordering, correction history, citation omission/restoration and stable commit metadata.
 - Real authorized import: 108 vocabulary, 38 kanji, 10 grammar items; 171 exact record/hash approval receipts. Source omissions and unestablished gloss origins are preserved. Dictionary and generated explanations use separate evidence. There are 169 approved explanations, 86 draft explanations and 15 draft questions; zero questions are approved. Grammar batch remains partial.
 - Private verification establishes three unchanged raw file hashes, three unchanged staged payloads and 171 unchanged top-level source evidence payloads. Real staging reload inserted no batches. Real repeat canonical promotions inserted no records and preserved batch status/created/committed metadata and item/content/evidence/approval counts.
-- `rtk bun run lint`, `rtk bun run typecheck` and `rtk bun run build`: passed with actual configured commands. Typecheck generates Next route types first; build server-renders all reference routes on Node. No database credentials, file references, raw staging payloads or approval JSON are returned by the reference queries.
-- `rtk bun run test:browser`: one production Edge flow passed against accepted real records, exercising vocabulary/kanji/grammar details, exact source record navigation and refresh, book/dictionary/generated/acceptance/draft labels, unresolved-question notices, keyboard skip-link focus, 375 px wrapping, empty/repeated queries, invalid UUID pages and private JSON 404. Desktop/mobile reference-shelf images were inspected privately. Scheduled review/resume is not implemented or tested.
+- `bun run lint`, `bun run typecheck` and `bun run build`: passed with actual configured commands. Typecheck generates Next route types first; build server-renders all reference routes on Node. No database credentials, file references, raw staging payloads or approval JSON are returned by the reference queries.
+- `bun run test:browser`: one production Edge flow passed against accepted real records, exercising vocabulary/kanji/grammar details, exact source record navigation and refresh, book/dictionary/generated/acceptance/draft labels, unresolved-question notices, keyboard skip-link focus, 375 px wrapping, empty/repeated queries, invalid UUID pages and private JSON 404. Desktop/mobile reference-shelf images were inspected privately. Scheduled review/resume is not implemented or tested.
 - Synthetic identity tests establish one 実 with two book citations and distinguish homograph readings/POS/senses and grammar constructions. They do not fabricate a second real-source citation or establish linguistic accuracy.
 - Independent source/PDF comparison, physical edition/year/ISBN and representative extraction/intake samples remain unverified. The user authorized acceptance without that comparison for these three batches only. Backup restoration remains phase-3 work.
 
 ```powershell
-rtk bun run dev
-rtk bun run lint
-rtk bun run typecheck
-rtk bun run build
-rtk bun run test:browser
-rtk bun run start
+bun run dev
+bun run lint
+bun run typecheck
+bun run build
+bun run test:browser
+bun run start
 ```
 
 `dev` checks ports 3000–3010 and binds to the first one available on `127.0.0.1`; this includes falling back to 3002 when port 3001 cannot be bound. `start` binds `127.0.0.1:3000`. Browser checks launch a production server and the installed Microsoft Edge; build first and stop any existing server on port 3000 before testing. PostgreSQL must be running. `start` needs the production build; `dev` does not. There are no web mutation endpoints in this slice.
@@ -265,5 +265,5 @@ Framework setup follows the official [Next.js installation](https://nextjs.org/d
 
 ### Lesson exercise checks — 9 October 2026
 
-`rtk bun run test:lesson-exercises:postgres` runs focused checks in an isolated synthetic PostgreSQL database. After a production build, `rtk bun run test:lesson-exercises:browser` also starts a separate dynamic-port production server and checks commitment/reveal, refresh, answer redaction, cross-origin rejection and mobile wrapping. Neither runner changes the real learner library. See [batch handoff](batch-readiness-handoff.md) for actual results and content gates.
+`bun run test:lesson-exercises:postgres` runs focused checks in an isolated synthetic PostgreSQL database. After a production build, `bun run test:lesson-exercises:browser` also starts a separate dynamic-port production server and checks commitment/reveal, refresh, answer redaction, cross-origin rejection and mobile wrapping. Neither runner changes the real learner library. See [batch handoff](batch-readiness-handoff.md) for actual results and content gates.
 - 7 November 2026, A8 choice-only recall: `test:review` 41/41, `test` 154/154, `test:assessment` 10/10, `test:generation` 12/12, `lint`, `typecheck`, `build` clean; `test:review:browser` 8 passed, 1 failed in `browse.spec.ts` (kanji meaning highlight, not touched by this change).

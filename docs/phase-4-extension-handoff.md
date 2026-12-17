@@ -14,17 +14,17 @@ Commands ran through Bun scripts with Node execution; PostgreSQL and Edge fixtur
 
 | Command | Result |
 |---|---|
-| `rtk proxy bun.cmd run test` | 33 unit checks passed; database checks skipped here and run through their isolated runners |
-| `rtk proxy bun.cmd run test:review` | 21 full PostgreSQL checks passed, including 135 studied items / 165 dormant objectives and existing recall regressions |
-| `rtk proxy bun.cmd run test:review "--filter=flexible deliberate extra\|flexible study completion"` | 2 focused checks passed after final test additions: six genuine vocabulary activations with an explicit increase; preserved familiar status/notes/exclusion |
-| `rtk proxy bun.cmd run test:review "--filter=flexible activation allowances\|flexible parallel"` | 2 focused checks passed for cross-day retries, concurrent activation, reduced allowances and backlog preservation |
-| `rtk proxy bun.cmd run test:assessment` | 10 PostgreSQL checks passed, including studied inactive eligibility and unchanged running selection |
-| `rtk proxy bun.cmd run lint` | Passed |
-| `rtk proxy bun.cmd run typecheck` | Passed |
-| `rtk proxy bun.cmd run build` | Passed, all existing routes retained |
-| `rtk proxy bun.cmd run test:review:browser` | 8 production Edge checks passed: all three completion actions, keyboard/touch, refresh, saved defaults/increases, mobile layout and prior study/review regressions |
-| `rtk proxy bun.cmd run test:assessment:browser` | 1 passed; 1 active-library availability check intentionally skipped on synthetic bank fixture |
-| `rtk git diff --check` | Passed |
+| `bun.cmd run test` | 33 unit checks passed; database checks skipped here and run through their isolated runners |
+| `bun.cmd run test:review` | 21 full PostgreSQL checks passed, including 135 studied items / 165 dormant objectives and existing recall regressions |
+| `bun.cmd run test:review "--filter=flexible deliberate extra\|flexible study completion"` | 2 focused checks passed after final test additions: six genuine vocabulary activations with an explicit increase; preserved familiar status/notes/exclusion |
+| `bun.cmd run test:review "--filter=flexible activation allowances\|flexible parallel"` | 2 focused checks passed for cross-day retries, concurrent activation, reduced allowances and backlog preservation |
+| `bun.cmd run test:assessment` | 10 PostgreSQL checks passed, including studied inactive eligibility and unchanged running selection |
+| `bun.cmd run lint` | Passed |
+| `bun.cmd run typecheck` | Passed |
+| `bun.cmd run build` | Passed, all existing routes retained |
+| `bun.cmd run test:review:browser` | 8 production Edge checks passed: all three completion actions, keyboard/touch, refresh, saved defaults/increases, mobile layout and prior study/review regressions |
+| `bun.cmd run test:assessment:browser` | 1 passed; 1 active-library availability check intentionally skipped on synthetic bank fixture |
+| `git diff --check` | Passed |
 
 Independent focused review found two P2 issues (cross-day increase retries and lowering allowances with an open session). Both were corrected with PostgreSQL regressions; read-only recheck found no remaining substantive issue. The large 135-item fixture runs last so older tests retain their intended reference pools.
 
@@ -41,7 +41,7 @@ Documentation: `AGENTS.md`, `FINALIZED_PROJECT_PLAN.md`, `README.md`, `docs/arch
 Excluded: pre-existing `graphify-out/cache/` and `graphify-out/manifest.json`, all other graph outputs, `.local/`, private books/imports/backups, credentials and learner data. Git mutations remain manual.
 
 ```powershell
-rtk git add -- "src/app/[kind]/[id]/page.tsx" src/app/api/review/route.ts src/app/globals.css src/app/page.tsx src/components/activation-controls.tsx src/components/mark-studied.tsx src/components/daily-budget.tsx src/lib/server/review/service.mjs src/lib/server/review/service.d.mts tests/review-postgres.test.mjs tests/assessment-postgres.test.mjs tests/browser/review.spec.ts AGENTS.md FINALIZED_PROJECT_PLAN.md README.md docs/architecture.md docs/documentation.md docs/implementation-workflow.md docs/tooling_Verification.md docs/phase-4-handoff.md docs/phase-4-extension-handoff.md docs/superpowers/plans/2026-10-08-flexible-study.md
+git add -- "src/app/[kind]/[id]/page.tsx" src/app/api/review/route.ts src/app/globals.css src/app/page.tsx src/components/activation-controls.tsx src/components/mark-studied.tsx src/components/daily-budget.tsx src/lib/server/review/service.mjs src/lib/server/review/service.d.mts tests/review-postgres.test.mjs tests/assessment-postgres.test.mjs tests/browser/review.spec.ts AGENTS.md FINALIZED_PROJECT_PLAN.md README.md docs/architecture.md docs/documentation.md docs/implementation-workflow.md docs/tooling_Verification.md docs/phase-4-handoff.md docs/phase-4-extension-handoff.md docs/superpowers/plans/2026-10-08-flexible-study.md
 ```
 
 Suggested commit subject: `feat: separate studied items from review activation`

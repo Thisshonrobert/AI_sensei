@@ -796,7 +796,7 @@ Do not expose hidden explanations in accessibility labels, tooltips, or timed-mo
 
 Implement one reader view, one shared annotation panel, and the existing server mutations for learner-item updates. Reuse Content.payloadJson, ContentItem.annotationsJson, UserItem.savedContextsJson, and StudySession/Attempt. No new tables or services, iframe dependency, separate reading SRS, realtime AI tutor, or per-click model requests. Prepare and validate annotations with the passage; display stored data during reading. Advanced adaptive furigana would require word-reading evidence and explicit preferences, not just kanji-meaning scores, and remains deferred.
 
-The authorized local dictionary extension uses a server-only English JMdict lookup index in ignored local reference storage, not an application content import. Install/refresh explicitly with `rtk proxy node scripts/update-reader-dictionary.mjs`; maintain updates at least monthly, show source/version and overdue status, and retain EDRDG/CC BY-SA 4.0 notices. See [dictionary operation and limitations](docs/reader-dictionary.md). Dictionary aids do not certify Japanese correctness or complete word coverage.
+The authorized local dictionary extension uses a server-only English JMdict lookup index in ignored local reference storage, not an application content import. Install/refresh explicitly with `node scripts/update-reader-dictionary.mjs`; maintain updates at least monthly, show source/version and overdue status, and retain EDRDG/CC BY-SA 4.0 notices. See [dictionary operation and limitations](docs/reader-dictionary.md). Dictionary aids do not certify Japanese correctness or complete word coverage.
 
 ### Typography
 

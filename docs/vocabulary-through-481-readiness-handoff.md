@@ -15,7 +15,7 @@ Graphify required: no; this is content preparation and a sanitized documentation
 Manual staging for this documentation only:
 
 ```powershell
-rtk git add -- docs/vocabulary-through-481-readiness-handoff.md
+git add -- docs/vocabulary-through-481-readiness-handoff.md
 ```
 
 Suggested commit subject: `docs: record vocabulary through 481 staging readiness`

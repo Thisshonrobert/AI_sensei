@@ -16,10 +16,10 @@ Independent local JMdict replay checked all 476 field/aid references across 135 
 
 All proposals are unreviewed. No database loading, canonical promotion, publication, cards or FSRS changes were performed. The enrichment review packet is not a direct importer input.
 
-Next action: source-example completion is resolved. Use the new example-complete manifest for staging preparation; review the retained dictionary uncertainties and canonical decisions separately. Recommended continuation model: `gpt-6-sol`, reasoning effort `medium`, for bounded contextual review. Resume with `rtk proxy node scripts/pdf-batch.mjs resume private-data/imports/vocab-0681-0784-examples-complete-20261012/checkpoint.json` and load only relevant unresolved records. Preserve original files, unknown attempt history and exhausted semantic repair limits.
+Next action: source-example completion is resolved. Use the new example-complete manifest for staging preparation; review the retained dictionary uncertainties and canonical decisions separately. Recommended continuation model: `gpt-6-sol`, reasoning effort `medium`, for bounded contextual review. Resume with `node scripts/pdf-batch.mjs resume private-data/imports/vocab-0681-0784-examples-complete-20261012/checkpoint.json` and load only relevant unresolved records. Preserve original files, unknown attempt history and exhausted semantic repair limits.
 
 Graphify required: no; private enrichment and a sanitized documentation handoff.
 
-Manual staging: `rtk git add -- docs/vocabulary-681-784-enrichment-handoff.md`
+Manual staging: `git add -- docs/vocabulary-681-784-enrichment-handoff.md`
 
 Suggested commit subject: `docs: record vocabulary 681–784 enrichment`

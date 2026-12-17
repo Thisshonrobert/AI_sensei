@@ -6,13 +6,13 @@ These invariants govern every turn; they cannot be overridden:
 
 1. **Authority:** [FINALIZED_PROJECT_PLAN.md](FINALIZED_PROJECT_PLAN.md) is the primary specification. Read relevant sections and amendments before making architectural or feature decisions.
 2. **Tooling & Runtimes:**
-   - Prefix shell commands with `rtk` (use `rtk proxy` for commands without an existing filter).
+   - Run command-line tools directly.
    - Use Bun for package management and scripts (`packageManager` / `bun.lock`).
    - Use Node for server runtime, database operations, and import scripts.
 3. **Manual Git Mutations:**
    - Never execute or suggest broad staging (`git add .`), broad directory staging, or force pushes.
    - Git commits, pushes, and branch changes remain manual unless explicitly authorized by the user.
-   - At each handoff, provide the exact scoped command: `rtk git add -- <path>...` and a suggested commit subject. Include `Graphify required: yes/no`.
+   - At each handoff, provide the exact scoped command: `git add -- <path>...` and a suggested commit subject. Include `Graphify required: yes/no`.
 4. **Verification before Claims:** Run actual verification commands and inspect their output before reporting checks passed. Report unverified checks explicitly.
 5. **Privacy & Secrets:** Keep database credentials, API keys, private book data/PDFs, and learner history out of command and chat output.
 6. **Implementation:** Apply the `karpathy-guidelines` skill whenever writing, reviewing, or refactoring code: surface assumptions, keep it simple, make surgical changes, and define verifiable success criteria.

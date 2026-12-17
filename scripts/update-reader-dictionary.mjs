@@ -25,7 +25,7 @@ export async function installDictionary(entries,metadata,licenceText,root=DICTIO
  metadata={...metadata,edition};
  await writeFile(join(directory,'metadata.json'),JSON.stringify(metadata,null,2));
  await writeFile(join(directory,'EDRDG-licence.html'),licenceText);
- await writeFile(join(directory,'ATTRIBUTION.txt'),'JMdict © James William Breen and the Electronic Dictionary Research and Development Group. English lookup index derived from JMdict, CC BY-SA 4.0.\nProject: https://www.edrdg.org/jmdict/j_jmdict.html\nLicence: https://www.edrdg.org/edrdg/licence.html\nhttps://creativecommons.org/licenses/by-sa/4.0/\nUpdate monthly using: rtk proxy node scripts/update-reader-dictionary.mjs\n');
+ await writeFile(join(directory,'ATTRIBUTION.txt'),'JMdict © James William Breen and the Electronic Dictionary Research and Development Group. English lookup index derived from JMdict, CC BY-SA 4.0.\nProject: https://www.edrdg.org/jmdict/j_jmdict.html\nLicence: https://www.edrdg.org/edrdg/licence.html\nhttps://creativecommons.org/licenses/by-sa/4.0/\nUpdate monthly using: node scripts/update-reader-dictionary.mjs\n');
  await rename(directory,join(root,edition));
  const pointer=join(root,`current-${randomUUID()}.json`);await writeFile(pointer,JSON.stringify(metadata));await rename(pointer,join(root,'current.json'));
 }

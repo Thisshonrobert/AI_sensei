@@ -13,7 +13,7 @@ Independent checks reproduced all 392 dictionary references across 116 forms, in
 To stage the preserved input when requested:
 
 ```powershell
-rtk bun run import:load --files private-data/imports/vocab-0586-0680-20261012/source-working.json
+bun run import:load --files private-data/imports/vocab-0586-0680-20261012/source-working.json
 ```
 
 The separate enrichment review packet is not a direct importer input. Canonical promotion requires explicit human decisions and exact approvals. No cards, familiarity, publication or FSRS changes were made.
@@ -25,7 +25,7 @@ Graphify required: no; private batch preparation and a sanitized documentation h
 Manual documentation staging:
 
 ```powershell
-rtk git add -- docs/vocabulary-586-680-readiness-handoff.md
+git add -- docs/vocabulary-586-680-readiness-handoff.md
 ```
 
 Suggested commit subject: `docs: record vocabulary 586–680 database readiness`

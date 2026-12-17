@@ -7,7 +7,7 @@ Use the running `postgres` service and the private `.env` configuration. `DATABA
 ## Create and verify a backup
 
 ```powershell
-rtk proxy bun.cmd run backup verify
+bun.cmd run backup verify
 ```
 
 This creates a fresh ignored `private-data/backups/check-<uuid>/` directory, then restores into a newly created `ai_sensei_restore_<uuid>` database. It does not replace the study database. The command prints only private output location and safe verification metadata.
@@ -24,7 +24,7 @@ The dump, fingerprints and history export share one repeatable-read exported Pos
 To retain a deliberately named backup, this exact command was exercised during Phase 3 verification:
 
 ```powershell
-rtk proxy bun.cmd run backup backup private-data/backups/phase3-release-20261006
+bun.cmd run backup backup private-data/backups/phase3-release-20261006
 ```
 
 It refuses an existing directory. For subsequent backups use a new private directory name. Do not edit or mix files from different snapshots.
@@ -34,7 +34,7 @@ It refuses an existing directory. For subsequent backups use a new private direc
 This explicit named restore was exercised for that backup:
 
 ```powershell
-rtk proxy bun.cmd run backup restore private-data/backups/phase3-release-20261006 ai_sensei_restore_phase3_release_20261006
+bun.cmd run backup restore private-data/backups/phase3-release-20261006 ai_sensei_restore_phase3_release_20261006
 ```
 
 The target must have the `ai_sensei_restore_` prefix and must not already exist. Source-target equality, the configured study database, redirected backup directories, artifact hash mismatches and existing targets are refused. No reset, DROP DATABASE, overwrite, volume removal or automatic connection switch occurs. Failed targets remain separate for private inspection; retry with a fresh name after diagnosing the failure. Do not treat a directory without a verified restore report as proven recoverable.
@@ -45,7 +45,7 @@ To actually resume from a verified restored target, stop the app and manually ch
 
 On 8 October 2026, all 20 public table fingerprints matched after the full local-to-Neon transfer, including migration bookkeeping and learner records. A separate local restore was verified before switching the active connection. A subsequent backup taken from the active Neon database also restored locally with all 20 fingerprints matching. The active server reports PostgreSQL 15.19. The PostgreSQL 17 client needed a compatibility path for that older target: export the archive to private SQL, remove only the unsupported `SET transaction_timeout = 0;` header, and apply it with `psql --single-transaction` and `ON_ERROR_STOP`. Every table must still match before the connection switch.
 
-For a future explicitly authorized empty Neon target set as `POSTGRES_DATABASE_URL`, **stop the local app and all import writers first and keep them stopped through switching**. Then use `rtk proxy node scripts/migrate-neon.mjs transfer-and-switch --confirm-local-writers-stopped`. The tool also refuses other connected local database clients and a nonempty Neon schema. This is a one-time transfer, not synchronization; do not rerun it against the populated active database. Original PDFs/imports remain local. The local database is a retained recovery copy, not a second active database. Existing recovery commands restore into distinct local targets. Switching from a verified local restore back to study remains a deliberate recovery decision.
+For a future explicitly authorized empty Neon target set as `POSTGRES_DATABASE_URL`, **stop the local app and all import writers first and keep them stopped through switching**. Then use `node scripts/migrate-neon.mjs transfer-and-switch --confirm-local-writers-stopped`. The tool also refuses other connected local database clients and a nonempty Neon schema. This is a one-time transfer, not synchronization; do not rerun it against the populated active database. Original PDFs/imports remain local. The local database is a retained recovery copy, not a second active database. Existing recovery commands restore into distinct local targets. Switching from a verified local restore back to study remains a deliberate recovery decision.
 
 On 6 October 2026, real backups restored successfully into distinct targets before and after the Phase 3 migration; all 20 public table fingerprints matched. The real library had zero ReviewLog rows. `test:recovery` separately backed up and restored synthetic records with nonempty review history, full state and immutable prompts. Synthetic fixtures never wrote to the study database. Existing-target refusal was also exercised.
 
