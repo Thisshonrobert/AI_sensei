@@ -15,6 +15,8 @@ import { MarkStudied } from '@/components/mark-studied';
 import { RecallMode, RecallAnswer, StudyExamples } from '@/components/active-recall';
 import { ContrastQuiz } from '@/components/contrast-quiz';
 import { comparisonRounds } from '@/lib/contrast';
+import { ExamQuestions } from '@/components/exam-questions';
+import type { ExamQuestion } from '@/lib/exam';
 import { LOCAL_USER_ID, studyStatus } from '@/lib/server/review/service.mjs';
 import { savedContexts } from '@/lib/server/generation/service.mjs';
 import { kanjiReferencePayloads, loadWaniKaniReference, storedWaniKaniReference, storedWaniKaniUrl } from '@/lib/server/content/wanikani-mnemonics';
@@ -36,7 +38,9 @@ export default async function Detail({params}: {params: Promise<{kind: string; i
   const mnemonic = stored ?? official ?? (storedUrl ? { url: storedUrl } : null);
   const english = item.contentLinks.find(({content}) => content.kind === 'explanation' && content.status === 'approved' && object(content.payloadJson).kind === 'generatedEnglishExplanation')?.content;
   const otherReferences = item.contentLinks.filter(({content}) => content.id !== english?.id && !isTamilExplanation(content));
-  const questions=otherReferences.filter(({content}) => content.kind==='question');
+  const isExam=({content}: (typeof otherReferences)[number]) => object(content.payloadJson).kind === 'pastExamQuestion';
+  const questions=otherReferences.filter(link => link.content.kind==='question' && !isExam(link));
+  const exam=(role: string) => otherReferences.filter(link => link.role===role && isExam(link)).map(({content}) => content.payloadJson as unknown as ExamQuestion).sort((a,b) => b.examId.localeCompare(a.examId));
   // Highlights must use the English meaning actually shown (book or approved supplement), not the raw book field.
   const shownMeanings=item.kanji?resolveKanjiMeanings(contents,item.kanji.meaningsJson).meanings.flatMap(m=>m.split(/[\/;,]/).map(x=>x.trim()).filter(x=>/^[A-Za-z][A-Za-z' -]*$/.test(x))):undefined;
   // Unresolved drafts still feed sentence supplements inside referencePresentation, but are never shown as their own boxes.
@@ -60,6 +64,7 @@ export default async function Detail({params}: {params: Promise<{kind: string; i
       eligible: content.kind === 'sentence' && content.status === 'approved' && !content.successor && !!object(content.payloadJson).japanese,
       block: <ContentBlock content={content} targetMeanings={shownMeanings} meaningSupplement={supplement} displayReading={reading} showEvidence={false} showMnemonic={!mnemonic && (!item.kanji || content.status !== 'approved' || !!content.successor)} showRadicals={!item.kanji}/>
     }))}/> : <p className="empty">No examples supplied.</p>}{item.contentLinks.length===120 && <p className="notice">Showing the first 120 linked references. Browse sources for more.</p>}</section>
+    <ExamQuestions tested={exam('target')} mentioned={exam('mention')}/>
     {questions.length>0 && <details><summary>Reference questions · {questions.length}</summary>{questions.map(({content}) => <ContentBlock key={content.id} content={content} showEvidence={false}/>)}</details>}
     <Dictionary itemId={id}/>
     </RecallAnswer>

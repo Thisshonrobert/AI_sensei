@@ -81,7 +81,7 @@ export async function itemDetail(kind: Kind, id: string) {
   const item = await db.item.findFirst({ where: { id, kind, status: 'approved' }, select: {
     createdAt: true,
     ...itemSelect, vocabulary: {include:{kanjiLinks:{where:{kanji:{item:{status:'approved'}}},take:24,select:{kanji:{select:{itemId:true,glyph:true,meaningsJson:true}}}}}}, sourceEntries: { select: citationSelect, where: { successor: null }, take: 30 },
-    contentLinks: { where: { content: { successor: null } }, select: { content: { select: contentSelect } }, take: 120, orderBy: { contentId: 'asc' } },
+    contentLinks: { where: { content: { successor: null } }, select: { role: true, content: { select: contentSelect } }, take: 120, orderBy: { contentId: 'asc' } },
   } });
   if (!item) return null;
   const originIds = Object.values(item.fieldOriginsJson as Prisma.JsonObject).filter((value): value is string => typeof value === 'string' && isUuid(value));

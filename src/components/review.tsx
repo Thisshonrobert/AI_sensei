@@ -15,7 +15,7 @@ async function call<T>(body?:unknown):Promise<T>{
  // A 4xx is final for that answer; anything else is worth retrying with the same event ID.
  throw result.status<500?new Rejected(message):new Error(message);
 }
-function Mark({correct}:{correct:boolean}){return <span className="sheet-mark" data-correct={correct} role="img" aria-label={correct?'Correct':'Wrong'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={correct?'M5 12.5l4.5 4.5L19 7.5':'M7 7l10 10M17 7L7 17'}/></svg></span>;}
+export function Mark({correct}:{correct:boolean}){return <span className="sheet-mark" data-correct={correct} role="img" aria-label={correct?'Correct':'Wrong'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={correct?'M5 12.5l4.5 4.5L19 7.5':'M7 7l10 10M17 7L7 17'}/></svg></span>;}
 function KanjiBack({question,picked}:{question:SheetQuestion;picked:string}) {
  const {recall,correctChoiceId,meaning,study}=question,readings=study?.readings;
  const right=recall.choices.find(c=>c.id===correctChoiceId),chosen=recall.choices.find(c=>c.id===picked);
