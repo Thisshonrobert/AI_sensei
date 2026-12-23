@@ -1,4 +1,4 @@
-export type ChoiceTier = 'correct'|'same_reading'|'same_meaning'|'unrelated';
+export type ChoiceTier = 'correct'|'unrelated';
 export type Choice = {id:string; reading?:string; meaning?:string; tier:ChoiceTier};
 export type ChoiceSet = {format:'vocab_pair'|'kanji_meaning'|'kanji_reading'|'grammar_cloze'; choices:Choice[]; correctChoiceId:string; fingerprint:string};
 export type KanjiExample = {word:string; reading?:string};

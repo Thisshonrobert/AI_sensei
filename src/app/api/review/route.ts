@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/server/db';
 import { isSameOriginRequest, isTrustedAppHost } from '@/lib/server/request-guard';
-import { LOCAL_USER_ID, ReviewError, createUser, syncCards, startSession, sessionView, resumeSession, introduce, commitResponse, rate, stopSession, updateBudget, markUnfamiliar, markStudied, updateCaps, currentSession } from '@/lib/server/review/service.mjs';
+import { LOCAL_USER_ID, ReviewError, createUser, syncCards, startSession, sessionSheet, answerCard, stopSession, updateBudget, markUnfamiliar, markStudied, updateCaps, currentSession } from '@/lib/server/review/service.mjs';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -18,10 +18,7 @@ const response={sessionId:id,cardId:id,stateVersion:z.number().int().nonnegative
 const caps=z.object({vocabulary:z.number().int().min(0).max(300),kanji:z.number().int().min(0).max(300),grammar:z.number().int().min(0).max(300)}).strict();
 const input=z.discriminatedUnion('action',[
  z.object({action:z.literal('start'),reviewMore:z.boolean().optional()}).strict(),
- z.object({action:z.literal('introduce'),sessionId:id,cardId:id}).strict(),
- z.object({action:z.literal('respond'),...response}).strict(),
- z.object({action:z.literal('rate'),...response,rating:z.number().int().min(1).max(4),components:z.record(z.boolean()).optional()}).strict(),
- z.object({action:z.literal('resume'),sessionId:id}).strict(),
+ z.object({action:z.literal('answer'),...response}).strict(),
  z.object({action:z.literal('stop'),sessionId:id}).strict(),
  z.object({action:z.literal('budget'),minutes:z.number().int().min(5).max(60)}).strict(),
  z.object({action:z.literal('attention'),itemId:id}).strict(),
@@ -39,7 +36,7 @@ export async function GET(request:NextRequest){
  if(!isTrustedAppHost(request)||request.headers.get('sec-fetch-site')==='cross-site')return send({error:'Trusted host required'},403);
  try {
   const id=await currentSession(db,LOCAL_USER_ID);
-  return send(id?await sessionView(db,LOCAL_USER_ID,id):null);
+  return send(id?await sessionSheet(db,LOCAL_USER_ID,id):null);
  }catch(error){return failure(error);}
 }
 export async function POST(request:NextRequest){
@@ -55,18 +52,13 @@ export async function POST(request:NextRequest){
    const pool=await syncCards(db,LOCAL_USER_ID);
    const session=await startSession(db,LOCAL_USER_ID,{reviewMore:data.reviewMore});
    if(!session.id)return send({empty:true});
-   return send({...await sessionView(db,LOCAL_USER_ID,session.id),contentGaps:pool.gaps.length});
+   return send({...await sessionSheet(db,LOCAL_USER_ID,session.id),contentGaps:pool.gaps.length});
   }
-  if(data.action==='introduce')return send(await introduce(db,LOCAL_USER_ID,data.sessionId,data.cardId));
   if(data.action==='budget'){await createUser(db);return send(await updateBudget(db,LOCAL_USER_ID,data.minutes));}
   if(data.action==='attention'){await createUser(db);return send(await markUnfamiliar(db,LOCAL_USER_ID,data.itemId));}
   if(data.action==='studied'){await createUser(db);return send(await markStudied(db,LOCAL_USER_ID,data.itemId));}
   if(data.action==='caps'){await createUser(db);return send(await updateCaps(db,LOCAL_USER_ID,data.values));}
-  if(data.action==='resume')return send(await resumeSession(db,LOCAL_USER_ID,data.sessionId));
   if(data.action==='stop')return send(await stopSession(db,LOCAL_USER_ID,data.sessionId));
-  const {action,...payload}=data;
-  if(action==='respond')return send(await commitResponse(db,LOCAL_USER_ID,payload));
-  if(action==='rate'&&'rating' in payload)return send(await rate(db,LOCAL_USER_ID,payload));
-  return send({error:'Invalid action'},400);
+  return send(await answerCard(db,LOCAL_USER_ID,{sessionId:data.sessionId,cardId:data.cardId,stateVersion:data.stateVersion,clientEventId:data.clientEventId,answer:data.answer}));
  }catch(error){return failure(error);}
 }

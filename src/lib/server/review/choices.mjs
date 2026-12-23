@@ -47,36 +47,32 @@ function assemble(seed, format, correct, decoys) {
   return { format, choices, correctChoiceId: choices.find(choice => pairKey(choice) === pairKey(correct)).id, fingerprint: fingerprint(seed, format, choices) };
 }
 
+// Every option shows a different reading and a different English meaning, so no repeated
+// half can give the answer away. Same part of speech first; overlapping glosses only
+// when the library is too small to avoid them.
 export function buildVocabChoices({ target, candidates, seed }) {
   if (!target?.reading?.trim() || !target?.meaning?.trim()) return null;
+  const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
   const accepted = [target.meaning, ...(target.acceptedGlosses || [])].filter(Boolean);
-  const safe = [];
-  for (const item of candidates || []) {
-    if (!item?.reading?.trim() || !item?.meaning?.trim()) continue;
-    if (item.meaning === 'Meaning not supplied by source') continue;
-    if (item.itemId === target.itemId || item.writtenForm === target.writtenForm) continue;
-    if (accepted.some(gloss => String(gloss).trim().toLowerCase() === String(item.meaning).trim().toLowerCase())) continue;
-    safe.push({ itemId: item.itemId, reading: item.reading, meaning: item.meaning, pos: item.partOfSpeech || '' });
-  }
-  const used = new Set([pairKey({ reading: target.reading, meaning: target.meaning })]);
-  const take = (pool, tier) => {
-    for (const item of shuffled(pool, `${seed}|${tier}`)) {
-      const key = pairKey(item);
-      if (!used.has(key)) { used.add(key); return item; }
+  const pool = shuffled((candidates || []).filter(item => item?.reading?.trim() && item?.meaning?.trim()
+    && item.meaning !== 'Meaning not supplied by source'
+    && item.itemId !== target.itemId && item.writtenForm !== target.writtenForm), `${seed}|vocab`);
+  const samePos = item => !!item.partOfSpeech && item.partOfSpeech === target.partOfSpeech;
+  const readings = new Set([normalizeReading(target.reading)]), meanings = [...accepted], decoys = [];
+  const take = (items, clashes) => {
+    for (const item of items) {
+      if (decoys.length >= CHOICE_COUNT - 1) return;
+      const reading = normalizeReading(item.reading);
+      if (readings.has(reading) || meanings.some(meaning => clashes(meaning, item.meaning))) continue;
+      readings.add(reading);
+      meanings.push(item.meaning);
+      decoys.push({ reading: item.reading, meaning: item.meaning, tier: 'unrelated' });
     }
-    return null;
   };
-  const sameReading = safe.filter(item => !glossOverlap(item.meaning, accepted.join(' ')));
-  const otherReadings = safe.filter(item => normalizeReading(item.reading) !== normalizeReading(target.reading));
-  const samePos = otherReadings.filter(item => item.pos && item.pos === target.partOfSpeech);
-  const sameReadingCandidate = take(sameReading, 'same_reading');
-  const readingForMeaning = take(samePos, 'same_meaning') || take(otherReadings, 'same_meaning_fallback');
-  const unrelated = take(otherReadings, 'unrelated') || take(safe, 'unrelated_fallback');
-  const decoys = [
-    ...(sameReadingCandidate ? [{ reading: target.reading, meaning: sameReadingCandidate.meaning, tier: 'same_reading' }] : []),
-    ...(readingForMeaning ? [{ reading: readingForMeaning.reading, meaning: target.meaning, tier: 'same_meaning' }] : []),
-    ...(unrelated ? [{ reading: unrelated.reading, meaning: unrelated.meaning, tier: 'unrelated' }] : []),
-  ];
+  const similar = (a, b) => same(a, b) || glossOverlap(a, b);
+  take(pool.filter(samePos), similar);
+  take(pool, similar);
+  take(pool, same);
   return assemble(seed, 'vocab_pair', { reading: target.reading, meaning: target.meaning, tier: 'correct' }, decoys);
 }
 
@@ -109,7 +105,7 @@ async function dictionaryEntries(lookup, form) {
 async function japanesePair({ japanese, lookup }) {
   const forms = [String(japanese || '').trim(), String(japanese || '').trim().replace(/(?:する|な|に)$/u, '')].filter((form, index, all) => form && all.indexOf(form) === index);
   for (const form of forms) {
-    const entries = await dictionaryEntries(lookup, form);
+    const entries = await lookup(form);
     if (!entries.length) continue;
     const reading = entries[0].readings[0];
     const meaning = displayMeaning(entries[0].glosses[0]);
@@ -130,7 +126,7 @@ async function englishPair({ english, onReadings, kunReadings, examples, example
   for (const example of words || []) {
     const word = String(example?.word || '').trim();
     if (!word || (glyph && !word.includes(glyph))) continue;
-    const entries = await dictionaryEntries(lookup, word);
+    const entries = await lookup(word);
     if (!entries.length) continue;
     const entry = entries[0];
     const reading = normalizeReading(String(example?.reading || '').trim()) || entry.readings[0];
@@ -153,11 +149,12 @@ async function kanjiMeaningPair({ meaning, meanings, onReadings, kunReadings, ex
 
 export async function buildKanjiMeaningChoices({ target, candidates, seed, lookup, examplesFor }) {
   if (!target?.meaning?.trim()) return null;
-  let lookups = 24;
+  let lookups = 60;
   const limitedLookup = async form => {
-    if (lookups <= 0 || typeof lookup !== 'function') return [];
+    // Budget every request, cached or not: the same seed must rebuild the same options later.
+    if (lookups <= 0) return [];
     lookups -= 1;
-    return lookup(form);
+    return dictionaryEntries(lookup, form);
   };
   const correct = await kanjiMeaningPair({ ...target, meaning: target.meaning, examplesFor, lookup: limitedLookup, allowReadingFallback: true });
   if (!correct) return null;
@@ -171,7 +168,7 @@ export async function buildKanjiMeaningChoices({ target, candidates, seed, looku
   const ordered = shuffled(candidates || [], `${seed}|kanji-meaning`);
   let attempts = 0;
   for (const candidate of ordered) {
-    if (decoys.length >= CHOICE_COUNT - 1 || attempts >= 24) break;
+    if (decoys.length >= CHOICE_COUNT - 1 || attempts >= 60) break;
     attempts += 1;
     const pair = await kanjiMeaningPair({ ...candidate, lookup: limitedLookup, examplesFor, allowReadingFallback: sourceMode !== 'word', sourceMode });
     if (!pair || pair.readingSource !== sourceMode) continue;

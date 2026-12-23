@@ -9,18 +9,30 @@ const candidates=[
  {itemId:'c',writtenForm:'用事',reading:'ようじ',meaning:'errand',partOfSpeech:'noun'},
 ];
 
-test('vocabulary options pair real readings and meanings and isolate both components',()=>{
+test('vocabulary options never repeat a reading or an English meaning',()=>{
  const set=buildVocabChoices({target,candidates,seed:'session:card:0'});
  assert.ok(set);
  assert.equal(set.choices.length,4);
- assert.equal(new Set(set.choices.map(c=>`${c.reading}|${c.meaning}`)).size,4);
+ assert.equal(new Set(set.choices.map(c=>c.reading)).size,4);
+ assert.equal(new Set(set.choices.map(c=>c.meaning)).size,4);
  const correct=set.choices.find(c=>c.id===set.correctChoiceId);
  assert.equal(correct.reading,'しけん');
  assert.equal(correct.meaning,'examination');
- assert.ok(set.choices.some(c=>c.tier==='same_reading'&&c.reading==='しけん'&&c.meaning!=='examination'));
- assert.ok(set.choices.some(c=>c.tier==='same_meaning'&&c.meaning==='examination'&&c.reading!=='しけん'));
- assert.ok(set.choices.some(c=>c.tier==='unrelated'));
- assert.equal(set.choices.some(c=>c.reading==='しけん'&&c.meaning==='exam'),false);
+});
+
+test('vocabulary decoys that share a reading or a gloss with another option are avoided',()=>{
+ const clashing=[
+  {itemId:'d',writtenForm:'私見',reading:'しけん',meaning:'personal opinion',partOfSpeech:'noun'},
+  {itemId:'e',writtenForm:'検査',reading:'けんさ',meaning:'examination (medical)',partOfSpeech:'noun'},
+  {itemId:'f',writtenForm:'時刻',reading:'じこく',meaning:'time of day',partOfSpeech:'noun'},
+ ];
+ for(let i=0;i<50;i++){
+  const {choices}=buildVocabChoices({target,candidates:[...clashing,...candidates],seed:`s${i}`});
+  assert.equal(choices.length,4);
+  assert.equal(choices.filter(c=>c.reading==='しけん').length,1);
+  assert.equal(choices.filter(c=>c.meaning.includes('examination')).length,1);
+  assert.equal(choices.filter(c=>/\btime\b/.test(c.meaning)).length,1);
+ }
 });
 
 test('choice construction is deterministic and never uses the prompt word',()=>{
@@ -123,4 +135,14 @@ test('grammar cloze options are other grammar points forms and never accepted al
  assert.ok(first.choices.some(c=>c.reading==='わけ'));
  assert.deepEqual(first,buildGrammarChoices({target,candidates,seed:'g'}));
  assert.equal(buildGrammarChoices({target:{response:''},candidates,seed:'g'}),null);
+});
+
+test('a kanji set rebuilds identically once its dictionary entries are cached',async()=>{
+ // The server rebuilds each set when the answer arrives; a cache-dependent lookup budget would reject it.
+ const many=Array.from({length:60},(_,i)=>({itemId:`m${i}`,glyph:String.fromCodePoint(0x5000+i),meanings:[`cached${i}`],onReadings:[],kunReadings:[]}));
+ const words=async({glyph})=>[{word:`${glyph}語`,reading:'ご'}];
+ const slow=async form=>form==='価値'?dictionary.get('価値'):[];
+ const build=()=>buildKanjiMeaningChoices({target:kanjiTarget,candidates:[...many,...kanjiCandidates],seed:'cache',lookup:async form=>dictionary.get(form)||slow(form),examplesFor:async item=>item.itemId==='t'?[{word:'価値',reading:'かち'}]:words(item)});
+ const first=await build();
+ for(let i=0;i<4;i++)assert.deepEqual(await build(),first);
 });

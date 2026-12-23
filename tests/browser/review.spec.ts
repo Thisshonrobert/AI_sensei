@@ -24,149 +24,70 @@ test('flexible completion on all detail pages and daily caps persist on mobile a
 });
 
 // The review browser runner uses an isolated, synthetic database. Never write learner events in the real library.
-test('a committed choice is its own rating: correct advances silently as Good, wrong reveals the answer as Again and one key continues', async({page,request})=>{
+test('every question is on one page: ticks are instant, answers save in the background and misses return', async({page,request})=>{
  test.skip(!process.env.REVIEW_BROWSER_TEST, 'Requires isolated review browser runner');
  const denied=await request.post('/api/review',{headers:{Origin:'https://example.org'},data:{action:'start'}});
  expect(denied.status()).toBe(403);
  await page.goto('/review');
  await page.route('https://**/*',route=>route.abort());
+ const started=page.waitForResponse(r=>r.url().endsWith('/api/review')&&r.request().method()==='POST');
  await page.getByRole('button',{name:'Start daily review',exact:true}).click();
- // A new card is answered before any answer or study reference is shown.
- await expect(page.getByRole('heading',{name:'Study first'})).toHaveCount(0);
- await expect(page.getByRole('button',{name:'Study this new card'})).toHaveCount(0);
- await expect(page.getByTestId('revealed-answer')).toHaveCount(0);
- await expect(page.getByRole('button',{name:'Dictionary',exact:true})).toBeDisabled();
- const choices=page.locator('.recall-choices label');
- await expect(choices).toHaveCount(4);
- const columns=await choices.evaluateAll(nodes=>nodes.map(node=>{
-  const index=node.querySelector('.choice-index')!.getBoundingClientRect().left;
-  const reading=node.querySelector('.choice-reading')?.getBoundingClientRect().left??index;
-  const meaning=node.querySelector('.choice-meaning')?.getBoundingClientRect().left??reading;
-  return {index:Math.round(index),reading:Math.round(reading),meaning:Math.round(meaning)};
- }));
- expect(new Set(columns.map(row=>row.index)).size).toBe(1);
- expect(new Set(columns.map(row=>row.reading)).size).toBe(1);
- expect(columns.every(row=>row.meaning===row.reading)).toBe(true);
- await expect(page.locator('.recall-choices [data-correct]')).toHaveCount(0);
- await page.locator('.recall-choices input').first().focus();
- await page.keyboard.press('1');
- await expect(page.locator('.recall-choices input').first()).toBeChecked();
- await page.getByRole('button',{name:'Commit choice and reveal'}).click();
- // The choice itself is the rating: Good on a correct pick, Again on a wrong one.
- await expect(page.getByRole('status')).toContainText(/Correct · Good|Wrong · Again/);
- const choseWrong=await page.getByTestId('revealed-answer').count()>0;
- if(choseWrong){
-  const revealed=page.getByTestId('revealed-answer');
-  await expect(revealed).toBeVisible();
-  await expect(page.getByTestId('objective-feedback')).toContainText('Again');
-  // No memory-level buttons: the server already forced Again, so only the answer is offered.
-  await expect(page.getByRole('button',{name:'Good',exact:true})).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Easy',exact:true})).toHaveCount(0);
-  // The extra study reference is optional and starts collapsed.
-  const studyReference=page.locator('.study-details');
-  await expect(studyReference).toHaveCount(1);
-  await expect(studyReference).not.toHaveAttribute('open','');
-  await studyReference.locator('summary').click();
-  await expect(studyReference).toHaveAttribute('open','');
-  await page.waitForLoadState('networkidle');await page.screenshot({path:'.local/review-desktop.png',fullPage:true});
-  await page.getByRole('button',{name:'Next card',exact:true}).click();
- }else{
-  // Correct: the answer is not shown and the next card is already up.
-  await expect(page.getByTestId('revealed-answer')).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Good',exact:true})).toHaveCount(0);
- }
- // The choice and its rating were saved by the same gesture, so a reload shows the next card.
- await expect(page.locator('.recall-choices label')).toHaveCount(4);
- const upNext=await page.locator('.item-title').innerText();
- await page.reload();
- await expect(page.getByTestId('revealed-answer')).toHaveCount(0);
- await expect(page.locator('.item-title')).toHaveText(upNext);
- await page.getByRole('button',{name:'Stop and save'}).click();
- await page.reload();
- await page.getByRole('button',{name:'Resume reviews'}).click();
- await expect(page.locator('.recall-choices label')).toHaveCount(4);
- // Second card: learn its answer through the retained introduce endpoint, then deliberately choose a wrong option.
- const introduced=await page.evaluate(async()=>{
-  const view=await (await fetch('/api/review',{cache:'no-store'})).json();
-  const result=await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'introduce',sessionId:view.sessionId,cardId:view.card.id})});
-  return result.json();
- });
- const secondReading=introduced.answer.reading as string;
- const secondMeaning=introduced.answer.meaning as string;
- await expect(page.getByTestId('revealed-answer')).toHaveCount(0);
+ const sheet=await (await started).json();
+ const questions=page.getByTestId('question');
+ await expect(questions).toHaveCount(sheet.questions.length);expect(sheet.questions.length).toBeGreaterThan(3);
+ await expect(page.locator('.sheet-mark')).toHaveCount(0);
+ const pick=async(i:number,right:boolean)=>{
+  const q=sheet.questions[i],id=right?q.correctChoiceId:q.recall.choices.find((c:{id:string})=>c.id!==q.correctChoiceId).id;
+  await questions.nth(i).locator(`[data-choice-id="${id}"]`).click();await questions.nth(i).getByRole('button',{name:'Check'}).click();
+ };
+ // Hold every save: the result must appear without waiting for the server.
+ let release=()=>{};const held=new Promise<void>(resolve=>{release=resolve;});
+ await page.route('**/api/review',async route=>{if(route.request().method()==='POST')await held;await route.continue();});
+ await questions.nth(0).locator('input').first().focus();await page.keyboard.press('1');
+ await expect(questions.nth(0).locator('input').first()).toBeChecked();
+ await pick(0,true);await expect(questions.nth(0).getByRole('img',{name:'Correct'})).toBeVisible();
+ await pick(2,false);await expect(questions.nth(2).getByRole('img',{name:'Wrong'})).toBeVisible();
+ await expect(questions.nth(2).locator('[data-result=correct]')).toHaveCount(1);
+ await expect(page.getByText('Saving 2…')).toBeVisible();
+ release();await expect(page.getByText('All saved')).toBeVisible();
+ await page.screenshot({path:'.local/review-desktop.png'});
  await page.setViewportSize({width:375,height:812});
- const secondLabels=page.locator('.recall-choices label');
- await expect(secondLabels).toHaveCount(4);
- await page.waitForLoadState('networkidle');await page.screenshot({path:'.local/review-mobile.png',fullPage:true});
- const count=await secondLabels.count();
- let wrong=-1;
- for(let i=0;i<count;i++){const label=secondLabels.nth(i);if((await label.getAttribute('data-reading'))!==secondReading||(await label.getAttribute('data-meaning'))!==secondMeaning){wrong=i;break;}}
- expect(wrong).toBeGreaterThanOrEqual(0);
- await secondLabels.nth(wrong).click();
- await page.getByRole('button',{name:'Commit choice and reveal'}).click();
- await expect(page.getByRole('status')).toContainText('Wrong · Again');
- await expect(page.getByTestId('objective-feedback')).toContainText('Again');
- await expect(page.getByRole('button',{name:'Again',exact:true})).toHaveCount(0);
- // Body focus after the form unmounts: a single Space continues without touching the mouse.
- await page.keyboard.press('Space');
- await expect(page.getByTestId('revealed-answer')).toHaveCount(0);
- // The missed card returns once at the end of this session, labelled Again. Answer the rest (Again) through the API.
- const returned=await page.evaluate(async()=>{
-  const call=async(body?:unknown)=>(await fetch('/api/review',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'})).json();
-  for(let i=0;i<60;i++){
-   const view=await call();if(!view?.card)return null;if(view.card.role==='again')return view.card.id as string;
-   const base={sessionId:view.sessionId,cardId:view.card.id,stateVersion:view.card.stateVersion,clientEventId:crypto.randomUUID()};
-   if(!view.recall)throw new Error('No choices: '+JSON.stringify({o:view.card.objective,r:view.card.role,a:!!view.attempt,g:view.optionGaps}));
-   const answer={choiceId:view.recall.choices[0].id,choiceFingerprint:view.recall.fingerprint};
-   await call({action:'respond',...base,answer});await call({action:'rate',...base,answer,rating:1,components:{readingCorrect:false,meaningCorrect:false,correct:false}});
-  }
-  return null;
- });
- expect(returned).toBeTruthy();
- await page.reload();await expect(page.locator('.again-tag')).toHaveText('Again');
  expect(await page.locator('body').evaluate(el=>el.scrollWidth<=window.innerWidth)).toBe(true);
+ await page.screenshot({path:'.local/review-mobile.png'});
+ // Answered questions are gone after a reload and the missed one waits at the end.
+ await page.reload();
+ await expect(questions).toHaveCount(sheet.questions.length-1);
+ await expect(questions.last().locator('.again-tag')).toHaveText('Again');
 });
 
 for(const correct of [true,false]){
- test(`kanji reveals the flashcard after a ${correct?'correct':'wrong'} choice and saves on Next`,async({page})=>{
-  const session={sessionId:'kanji-review',status:'active',total:1,completed:0,timeBudgetMinutes:30,used:{},limits:{}};
-  const card={id:'kanji-card',objective:'kanji_meaning',stateVersion:0,prompt:{text:'述',cue:'Choose the reading and meaning.'}};
+ test(`kanji card flips to its answer after a ${correct?'correct':'wrong'} choice`,async({page})=>{
   const choices=[{id:'correct-choice',reading:'じゅつ',meaning:'mention'},{id:'wrong-choice',reading:'げき',meaning:'attack'}];
-  const question={...session,card,recall:{format:'kanji_meaning',fingerprint:'test',choices}};
-  let committed:unknown;
-  const ratings:number[]=[];
+  const question={card:{id:'kanji-card',itemId:'kanji-item',objective:'kanji_meaning',stateVersion:0,role:'review',prompt:{text:'述',cue:'Choose the reading and meaning.'}},
+   recall:{format:'kanji_meaning',fingerprint:'test',choices},correctChoiceId:'correct-choice',repairSuggested:false,meaning:'mention; state',
+   study:{readings:{on:['ジュツ'],kun:['の.べる']},wordExamples:[{word:'述べる',reading:'のべる',meaning:'state'},{word:'記述',reading:'きじゅつ',meaning:'description'}]}};
+  const sheet={sessionId:'kanji-review',status:'active',total:1,completed:0,deferred:0,optionGaps:0,elapsedActiveMs:0,timeBudgetMinutes:30,used:{},limits:{},questions:[question]};
+  const saves:{answer:{choiceId:string}}[]=[];let failures=1;
   await page.route('**/api/review',async route=>{
    const data=route.request().postDataJSON();
-   if(data?.action==='respond'){
-    committed={...session,card,attempt:{clientEventId:data.clientEventId,answer:data.answer,grader:'objective',components:{correct}},
-     answer:{reading:'じゅつ',meaning:'mention'},
-     study:{readings:{on:['ジュツ'],kun:['の.べる']},wordExamples:[
-      {word:'述べる',reading:'のべる',meaning:'state'},
-      {word:'記述',reading:'きじゅつ',meaning:'description'},
-     ]}};
-    await route.fulfill({json:{view:committed}});
-   }else if(data?.action==='rate'){
-    ratings.push(data.rating);
-    await route.fulfill({json:{rating:data.rating,view:{...session,completed:1,card:null}}});
-   }else await route.fulfill({json:committed||question});
+   if(data?.action!=='answer')return route.fulfill({json:sheet});
+   saves.push(data);
+   if(failures-->0)return route.fulfill({status:500,json:{error:'down'}});
+   return route.fulfill({json:{elapsedActiveMs:0}});
   });
   await page.goto('/review');
   const flashcard=page.getByTestId('kanji-flashcard');
   await expect(flashcard).toHaveCount(0);
   await page.getByText(correct?'mention':'attack',{exact:true}).click();
-  await page.getByRole('button',{name:'Commit choice and reveal'}).click();
-  await expect(page.getByTestId('objective-feedback')).toContainText(correct?'Correct.':'Incorrect.');
-  for(const text of ['mention','じゅつ','ジュツ','の.べる','述べる','のべる','state','記述','きじゅつ','description']){
-   await expect(flashcard).toContainText(text);
-  }
-  await page.reload();
-  await expect(flashcard).toBeVisible();
-  expect(ratings).toEqual([]);
-  if(correct)await page.getByRole('button',{name:'Next card',exact:true}).click();
-  else await page.keyboard.press('Space');
-  await expect(flashcard).toHaveCount(0);
-  await expect(page.getByText('This session is finished.',{exact:false})).toBeVisible();
-  expect(ratings).toEqual([correct?3:1]);
+  await page.getByRole('button',{name:'Check'}).click();
+  await expect(flashcard.getByRole('img',{name:correct?'Correct':'Wrong'})).toBeVisible();
+  for(const text of ['mention; state','じゅつ','ジュツ','の.べる','述べる','のべる','記述','きじゅつ','description'])await expect(flashcard).toContainText(text);
+  // A failed save keeps the answer and retries with the same event.
+  await page.getByRole('button',{name:'Retry saving'}).click();
+  await expect(page.getByText('All saved')).toBeVisible();
+  expect(saves).toHaveLength(2);expect(saves[1]).toEqual(saves[0]);
+  expect(saves[0].answer.choiceId).toBe(correct?'correct-choice':'wrong-choice');
+  await expect(correct?page.getByText('This session is finished.',{exact:false}):page.getByRole('button',{name:'Practise 1 missed card'})).toBeVisible();
  });
 }
 
@@ -220,30 +141,11 @@ test('match round: tap word then meaning, one deliberate miss adds a second, thi
  await page.goto('/review');
  // Setup: give a few studied words a genuine Easy review so they are reviewed and not due today.
  const easy=await page.evaluate(async()=>{
-  const call=async(body?:unknown)=>(await fetch('/api/review',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'})).json();
-  let done=0;
-  for(let i=0;i<40&&done<6;i++){
-   let view=await call();
-   if(!view?.card)view=await call({action:'start'});
-   if(!view?.card)break;
-   let base={sessionId:view.sessionId,cardId:view.card.id,stateVersion:view.card.stateVersion,clientEventId:crypto.randomUUID()};
-   let answer:unknown;
-   if(view.attempt){Object.assign(base,{clientEventId:view.attempt.clientEventId});answer=view.attempt.answer;}
-   else{
-    // Learn the answer for this exact card so the synthetic setup always picks the correct option,
-    // even when earlier browser specs already advanced the shared session past its new cards.
-    const intro:{answer:{reading?:string;meaning?:string;response?:string}}|null=await (await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'introduce',sessionId:view.sessionId,cardId:view.card.id})})).json();
-    if(view.card.role==='new'){
-     view=await call();base={sessionId:view.sessionId,cardId:view.card.id,stateVersion:view.card.stateVersion,clientEventId:crypto.randomUUID()};
-    }
-    if(!view.recall)throw new Error('No choices: '+JSON.stringify({o:view.card.objective,r:view.card.role,a:!!view.attempt,g:view.optionGaps}));
-    const target=intro?.answer||{};
-    const pick=view.recall.choices.find((c:{reading?:string;meaning?:string})=>!!c.reading&&((!!target.reading&&c.reading===target.reading&&(!c.meaning||!target.meaning||c.meaning===target.meaning))||(!!target.response&&c.reading===target.response)))||view.recall.choices[0];
-    answer={choiceId:pick.id,choiceFingerprint:view.recall.fingerprint};
-    await call({action:'respond',...base,answer});
-   }
-   const rated=await call({action:'rate',...base,answer,rating:3,components:{readingCorrect:true,meaningCorrect:true,correct:true}});
-   if(rated.rating>=3)done++;
+  const call=async(body:unknown)=>(await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+  const sheet=await call({action:'start'});let done=0;
+  for(const q of sheet.questions.slice(0,8)){
+   const saved=await call({action:'answer',sessionId:sheet.sessionId,cardId:q.card.id,stateVersion:q.card.stateVersion,clientEventId:crypto.randomUUID(),answer:{choiceId:q.correctChoiceId,choiceFingerprint:q.recall.fingerprint}});
+   if(saved.rating===3)done++;
   }
   return done;
  });

@@ -310,3 +310,25 @@ footer.illustrated-footer { width:100%; max-width:none; padding:0; margin:0; bor
 .contrast-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.65rem; margin-block:1.25rem; }
 .contrast-options button:disabled { opacity:1; }
 .contrast-quiz [role=status]:not(:empty) { border-top:1px solid #cdd0c3; padding-block:1rem; }
+
+/* Daily recall sheet: every question on one page. */
+.sheet { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
+.sheet-question { content-visibility: auto; contain-intrinsic-size: auto 480px; min-width: 0; }
+.sheet-question form, .flip-back { position: relative; background: #fffdf8; border: 1px solid var(--study-border); border-radius: var(--study-radius); padding: clamp(1.1rem, 3vw, 1.8rem); }
+.sheet-question .review-cue { padding: 0 2.5rem .8rem; }
+.sheet-question .item-title { font-size: clamp(1.8rem, 5vw, 3rem); padding-block: .3rem; }
+.sheet-question[data-objective=grammar_cloze] .item-title { font-size: clamp(1.25rem, 3.5vw, 1.7rem); }
+.sheet-check { margin-top: 1rem; min-width: 8rem; }
+.sheet-mark { position: absolute; top: .9rem; right: .9rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #b3402a; z-index: 1; }
+.sheet-mark[data-correct=true] { background: #2e8b47; }
+.sheet-mark svg { width: 100%; height: 100%; padding: .4rem; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sheet .recall-choices label[data-result=correct] { border-color: #2e8b47; background: #e6f3e6; }
+.sheet .recall-choices label[data-result=wrong] { border-color: #b3402a; background: #f9e7e1; }
+.sheet-bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .7rem 0; background: #fffdf8; border-bottom: 1px solid var(--study-border); }
+.sheet-bar progress { flex: 1; min-width: 7rem; accent-color: #2e8b47; }
+.flip { display: grid; perspective: 1400px; }
+.flip-face { grid-area: 1 / 1; min-width: 0; backface-visibility: hidden; transition: transform .45s; }
+.flip-back { animation: flip-in .45s; }
+.flip[data-flipped=true] .flip-face:not(.flip-back) { transform: rotateY(180deg); }
+@keyframes flip-in { from { transform: rotateY(-180deg); } }
+@media (prefers-reduced-motion: reduce) { .flip-face { transition: none; } .flip-back { animation: none; } }

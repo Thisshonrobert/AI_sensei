@@ -513,8 +513,8 @@ test('a wrong component forces Again and a stale choice fingerprint is rejected'
  await introduce(db,u.id,s.id,v.card.id,now);
  v=await sessionView(db,u.id,s.id,now);
  const card=await db.card.findUnique({where:{id:v.card.id}});
- const partial=v.recall.choices.find(choice=>choice.reading===card.answerSpecJson.reading&&choice.meaning!==card.answerSpecJson.meaning);
- assert.ok(partial,'a same-reading decoy must exist');
+ const partial=v.recall.choices.find(choice=>choice.reading!==card.answerSpecJson.reading&&choice.meaning!==card.answerSpecJson.meaning);
+ assert.ok(partial,'a decoy differs in both reading and meaning');
  const input={sessionId:s.id,cardId:v.card.id,stateVersion:v.card.stateVersion,clientEventId:randomUUID(),answer:{choiceId:partial.id,choiceFingerprint:v.recall.fingerprint}};
  await commitResponse(db,u.id,input,now);
  assert.equal((await rate(db,u.id,{...input,rating:4,components:{readingCorrect:true,meaningCorrect:true}},now)).rating,1);
@@ -606,6 +606,35 @@ test('an Again card returns once at the end of the session as a genuine second r
  assert.equal(await db.reviewLog.count({where:{cardId:first}}),2);
  assert.deepEqual(await entriesOf(s.id),snapshot,'the saved selection itself stays immutable');
  v=await sessionView(db,u.id,s.id,t);assert.equal(v.card,null);assert.equal(v.completed,3);assert.equal(v.total,3,'a second Again does not re-queue again');
+});
+test('the sheet loads every question at once and saves answers in any order with one transaction each', {skip:!enabled}, async()=>{
+ const u=await fixture({count:6,meanings:['alpha','bravo','cedar','delta','ember','fjord']});
+ const s=await startSession(db,u.id,{now});
+ const sheet=await reviews.sessionSheet(db,u.id,s.id,now);
+ assert.equal(sheet.questions.length,6);assert.equal(sheet.total,6);
+ for(const q of sheet.questions){assert.equal(q.recall.choices.length,4);assert.equal(new Set(q.recall.choices.map(c=>c.meaning)).size,4);assert.equal(new Set(q.recall.choices.map(c=>c.reading)).size,4);}
+ // The one-card view derives the same option set, so both paths accept the same fingerprint.
+ assert.equal((await sessionView(db,u.id,s.id,now)).recall.fingerprint,sheet.questions[0].recall.fingerprint);
+ const input=(q,choiceId)=>({sessionId:s.id,cardId:q.card.id,stateVersion:q.card.stateVersion,clientEventId:randomUUID(),answer:{choiceId,choiceFingerprint:q.recall.fingerprint}});
+ const last=sheet.questions[5],right=input(last,last.correctChoiceId);
+ const saved=await reviews.answerCard(db,u.id,right,now);assert.equal(saved.rating,3);
+ assert.deepEqual(await reviews.answerCard(db,u.id,right,now),saved,'a retry has one effect');
+ await assert.rejects(()=>reviews.answerCard(db,u.id,input(last,last.correctChoiceId),now),/Stale/);
+ const miss=sheet.questions[2],wrong=miss.recall.choices.find(c=>c.id!==miss.correctChoiceId);
+ assert.equal((await reviews.answerCard(db,u.id,input(miss,wrong.id),new Date(+now+1000))).rating,1);
+ await assert.rejects(()=>reviews.answerCard(db,u.id,{...input(sheet.questions[0],'0'.repeat(12))},now),/not offered/);
+ const other=await fixture({count:1});
+ await assert.rejects(()=>reviews.answerCard(db,other.id,input(sheet.questions[0],sheet.questions[0].correctChoiceId),now),/ownership/i);
+ assert.equal(await db.reviewLog.count({where:{userId:u.id}}),2);assert.equal(await db.attempt.count({where:{userId:u.id}}),2);
+ const next=await reviews.sessionSheet(db,u.id,s.id,new Date(+now+2000));
+ assert.equal(next.completed,2);assert.equal(next.questions.length,5);
+ assert.deepEqual([next.questions.at(-1).card.id,next.questions.at(-1).card.role],[miss.card.id,'again']);
+});
+test('a response committed before the sheet existed is graded from its own feedback', {skip:!enabled}, async()=>{
+ const u=await fixture({count:4,meanings:distinctMeanings});const input=await ready(u);
+ const sheet=await reviews.sessionSheet(db,u.id,input.sessionId,now);
+ assert.equal(sheet.completed,1);assert.equal(sheet.questions.length,3);
+ assert.equal((await db.reviewLog.findFirst({where:{userId:u.id}})).rating,3);
 });
 test('replaying the same Again rating event does not re-queue twice', {skip:!enabled}, async()=>{
  const u=await fixture({count:2});

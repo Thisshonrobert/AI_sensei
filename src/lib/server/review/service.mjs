@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { configuration, initialState, schedule, effectiveRating, studyDay, nextStudyDay } from './scheduler.mjs';
 import { hasIdleGap, sessionElapsedMs } from './timing.mjs';
 import { buildGrammarChoices, buildKanjiMeaningChoices, buildKanjiReadingChoices, buildVocabChoices } from './choices.mjs';
-import { kanjiExampleWords, studyContent } from '../content/study.mjs';
+import { kanjiExampleWords, kanjiExampleWordsFor, kanjiFlashcard, studyContent } from '../content/study.mjs';
 import { isEnglishGloss, isKanjiMeaningSupplement, resolveKanjiMeanings } from '../content/kanji-meanings.mjs';
 import { localDictionary } from '../generation/dictionary.mjs';
 import { activitySummary,summarizeActivity } from './activity.mjs';
@@ -204,7 +204,7 @@ export async function startSession(db,userId,{now=new Date(),reviewMore=false}={
   if(reviewMore&&!chosen.length)return {id:null};
   const snapshot={policyVersion:2,mode:reviewMore?'more':'daily',studyDay:studyDay(now,user.timezone),entries:chosen.map(c=>({cardId:c.id,stateVersion:c.stateVersion,role:c.status==='new'?'new':'review'}))};
   const s=await tx.studySession.create({data:{userId,startedAt:now,activeSince:now,selectionSeed:randomUUID(),selectionSnapshotJson:snapshot,timeBudgetMinutes:user.settingsJson.timeBudgetMinutes||30}});
-  for(const [i,c] of chosen.entries())await tx.sessionItem.create({data:{sessionId:s.id,itemId:c.itemId,role:c.status==='new'?'new':'review',order:i}});
+  await tx.sessionItem.createMany({data:chosen.map((c,i)=>({sessionId:s.id,itemId:c.itemId,role:c.status==='new'?'new':'review',order:i}))});
   return {id:s.id};
  });
 }
@@ -221,17 +221,21 @@ function chosenChoice(attempt,id=attempt.answerJson?.choiceId) {
  const choice=choices.find(item=>item?.id===id);
  return choice?{id:choice.id,...(choice.reading?{reading:choice.reading}:{}),...(choice.meaning?{meaning:choice.meaning}:{})}:undefined;
 }
-async function recallChoices(tx,user,card,session) {
+// `pool` shares the option source rows between cards, so a whole sheet costs a handful of queries.
+// Rows are read one past the limit and the card's own row is removed, so sharing never changes a set.
+async function recallChoices(tx,user,card,session,pool=new Map()) {
  if(!choiceObjectives.has(card.objective)||!card.answerSpecJson)return null;
+ const shared=(key,load)=>{if(!pool.has(key))pool.set(key,load());return pool.get(key);};
+ const others=async(key,load)=>(await shared(key,load)).filter(row=>row.itemId!==card.itemId).slice(0,240);
  const seed=`${session.selectionSeed}:${card.id}:${card.stateVersion}`;
  if(card.objective==='vocab_reading_meaning') {
-  const vocabulary=await tx.vocabulary.findUnique({where:{itemId:card.itemId},select:{writtenForm:true,partOfSpeech:true}});
-  if(!vocabulary)return null;
-  const rows=await tx.vocabulary.findMany({
-   where:{itemId:{not:card.itemId},item:{status:'approved',sourceEntries:{some:evidenceWhere}}},
+  const rows=await others('vocabulary',()=>tx.vocabulary.findMany({
+   where:{item:{status:'approved',sourceEntries:{some:evidenceWhere}}},
    select:{itemId:true,writtenForm:true,reading:true,meaningEn:true,partOfSpeech:true},
-   take:240,orderBy:{itemId:'asc'},
-  });
+   take:241,orderBy:{itemId:'asc'},
+  }));
+  const vocabulary=(await pool.get('vocabulary')).find(row=>row.itemId===card.itemId)??await tx.vocabulary.findUnique({where:{itemId:card.itemId},select:{writtenForm:true,partOfSpeech:true}});
+  if(!vocabulary)return null;
   return buildVocabChoices({
    target:{itemId:card.itemId,writtenForm:vocabulary.writtenForm,reading:card.answerSpecJson.reading,meaning:card.answerSpecJson.meaning,acceptedGlosses:strings(card.answerSpecJson.acceptedGlosses),partOfSpeech:vocabulary.partOfSpeech},
    candidates:rows.map(row=>({itemId:row.itemId,writtenForm:row.writtenForm,reading:row.reading,meaning:row.meaningEn,partOfSpeech:row.partOfSpeech})),
@@ -241,11 +245,12 @@ async function recallChoices(tx,user,card,session) {
  if(card.objective==='kanji_meaning') {
   const kanji=await tx.kanji.findUnique({where:{itemId:card.itemId},select:{glyph:true,meaningsJson:true,onReadingsJson:true,kunReadingsJson:true}});
   if(!kanji)return null;
-  const rows=await tx.kanji.findMany({
-   where:{itemId:{not:card.itemId},item:{status:'approved',sourceEntries:{some:{...evidenceWhere,curriculumRole:'core_kanji'}}}},
-   select:{itemId:true,glyph:true,meaningsJson:true,onReadingsJson:true,kunReadingsJson:true},take:240,orderBy:{itemId:'asc'},
-  });
-  const dictionary=await reviewDictionary(),examples=new Map();
+  const rows=await others('kanji',()=>tx.kanji.findMany({
+   where:{item:{status:'approved',sourceEntries:{some:{...evidenceWhere,curriculumRole:'core_kanji'}}}},
+   select:{itemId:true,glyph:true,meaningsJson:true,onReadingsJson:true,kunReadingsJson:true},take:241,orderBy:{itemId:'asc'},
+  }));
+  const dictionary=await reviewDictionary();
+  const examples=await shared('kanjiExamples',()=>kanjiExampleWordsFor(tx,[card.itemId,...rows.map(row=>row.itemId)]));
   return buildKanjiMeaningChoices({
    target:{itemId:card.itemId,glyph:kanji.glyph,meaning:card.answerSpecJson.meaning,meanings:strings(kanji.meaningsJson),onReadings:strings(kanji.onReadingsJson),kunReadings:strings(kanji.kunReadingsJson)},
    candidates:rows.map(row=>({itemId:row.itemId,glyph:row.glyph,meanings:strings(row.meaningsJson),onReadings:strings(row.onReadingsJson),kunReadings:strings(row.kunReadingsJson)})),
@@ -259,10 +264,10 @@ async function recallChoices(tx,user,card,session) {
   });
  }
  if(card.objective==='kanji_reading_context') {
-  const rows=await tx.card.findMany({
-   where:{userId:user.id,objective:'kanji_reading_context',status:{in:['new','active']},itemId:{not:card.itemId}},
-   select:{itemId:true,answerSpecJson:true},take:240,orderBy:{id:'asc'},
-  });
+  const rows=await others('kanji_reading',()=>tx.card.findMany({
+   where:{userId:user.id,objective:'kanji_reading_context',status:{in:['new','active']}},
+   select:{itemId:true,answerSpecJson:true},take:241,orderBy:{id:'asc'},
+  }));
   return buildKanjiReadingChoices({
    target:{itemId:card.itemId,reading:card.answerSpecJson.reading},
    candidates:rows.map(row=>({itemId:row.itemId,reading:row.answerSpecJson?.reading})),
@@ -271,10 +276,10 @@ async function recallChoices(tx,user,card,session) {
  }
  // The cloze options are acceptable answer forms of the learner's other grammar cards. The
  // target's own accepted alternatives would also be correct, so the builder removes those.
- const grammarRows=await tx.card.findMany({
-  where:{userId:user.id,objective:'grammar_cloze',status:{in:['new','active']},itemId:{not:card.itemId},item:{status:'approved'}},
-  select:{answerSpecJson:true},take:240,orderBy:{id:'asc'},
- });
+ const grammarRows=await others('grammar',()=>tx.card.findMany({
+  where:{userId:user.id,objective:'grammar_cloze',status:{in:['new','active']},item:{status:'approved'}},
+  select:{itemId:true,answerSpecJson:true},take:241,orderBy:{id:'asc'},
+ }));
  return buildGrammarChoices({
   target:{response:card.answerSpecJson.response,alternatives:strings(card.answerSpecJson.alternatives)},
   candidates:grammarRows.map(row=>({response:row.answerSpecJson?.response})),
@@ -296,19 +301,23 @@ function reviewedCounts(attempts) {
  for(const a of attempts)reviewed.set(a.cardId,(reviewed.get(a.cardId)||0)+1);
  return reviewed;
 }
+async function entryCards(tx,user,entries,now) {
+ return new Map((await tx.card.findMany({where:{id:{in:entries.map(e=>e.cardId)},userId:user.id,...eligible(now),status:{in:['new','active']}}})).map(c=>[c.id,c]));
+}
 async function viewInTransaction(tx,user,session,now,{choices=false}={}) {
  const entries=await sessionEntries(tx,session);
  const completed=await tx.attempt.findMany({where:{sessionId:session.id,userId:user.id,reviewLogId:{not:null}},select:{cardId:true},take:800});
  const reviewed=reviewedCounts(completed),seen=new Map();
  const used=await answeredToday(tx,user,now),caps=userCaps(user);
+ const cards=await entryCards(tx,user,entries,now),pendingAttempts=new Map((await tx.attempt.findMany({where:{sessionId:session.id,userId:user.id,reviewLogId:null}})).map(a=>[a.cardId,a]));
  let card=null,attempt=null,choiceSet=null,optionGaps=0,deferred=0,done=0,role;
  for(const e of entries) {
   const k=(seen.get(e.cardId)||0)+1;seen.set(e.cardId,k);
   if((reviewed.get(e.cardId)||0)>=k){done++;continue;}
-  const c=await tx.card.findFirst({where:{id:e.cardId,userId:user.id,...eligible(now),status:{in:['new','active']}}});
+  const c=cards.get(e.cardId);
   if(!c||c.stateVersion!==e.stateVersion){deferred++;continue;}
   if(card)continue;
-  const pending=await tx.attempt.findFirst({where:{sessionId:session.id,userId:user.id,cardId:c.id,reviewLogId:null}});
+  const pending=pendingAttempts.get(c.id);
   if(pending){card=c;role=e.role;attempt=pending;continue;}
   // Typed entry is retired (A8): a card whose choice builders cannot assemble an option set from
   // current library data is skipped and reported as a gap instead of falling back to free text.
@@ -414,6 +423,12 @@ export async function commitResponse(db,userId,input,now=new Date()) {
   const card=await activateCard(tx,user,await selectedCard(tx,user,data.sessionId,data.cardId,data.stateVersion,now),now);
   const prior=await tx.attempt.findFirst({where:{userId,sessionId:data.sessionId,cardId:data.cardId,reviewLogId:null}});
   if(prior)throw new ReviewError('A response is already committed; resume it');
+  const {feedbackJson:feedback,grader}=await recordAttempt(tx,user,session,card,data,now);
+  // The refreshed view rides on this response so the client never needs a second round trip.
+  return {clientEventId:data.clientEventId,answer:card.answerSpecJson,readingMatch:feedback.readingMatch,grader,view:await viewInTransaction(tx,user,session,now,{choices:true})};
+ });
+}
+async function recordAttempt(tx,user,session,card,data,now) {
   // A8: typed entry is retired. Every committed answer selects an offered option that the
   // server re-derives and grades; a card whose option set cannot be rebuilt is not answerable.
   if(!data.answer.choiceId||!data.answer.choiceFingerprint)throw new ReviewError('Select one of the offered choices',400);
@@ -425,10 +440,7 @@ export async function commitResponse(db,userId,input,now=new Date()) {
   const answerJson={choiceId:choice.id,choiceFingerprint:choices.fingerprint};
   const feedback={choiceId:choice.id,...gradeChoice(card,choice,choices.correctChoiceId)};
   const grader='objective';
-  await tx.attempt.create({data:{userId,sessionId:data.sessionId,cardId:card.id,contentId:card.contentId,primaryTargetItemId:card.itemId,clientEventId:data.clientEventId,promptSnapshotJson:{prompt:card.promptSpecJson,answer:card.answerSpecJson,stateVersion:card.stateVersion,templateVersion:card.templateVersion,...(choices?{choiceFormat:choices.format,choices:choices.choices,correctChoiceId:choices.correctChoiceId}:{})},answerJson,feedbackJson:feedback,grader,startedAt:now,submittedAt:now,revealedAt:now}});
-  // The refreshed view rides on this response so the client never needs a second round trip.
-  return {clientEventId:data.clientEventId,answer:card.answerSpecJson,readingMatch:feedback.readingMatch,grader,view:await viewInTransaction(tx,user,session,now,{choices:true})};
- });
+  return tx.attempt.create({data:{userId:user.id,sessionId:data.sessionId,cardId:card.id,contentId:card.contentId,primaryTargetItemId:card.itemId,clientEventId:data.clientEventId,promptSnapshotJson:{prompt:card.promptSpecJson,answer:card.answerSpecJson,stateVersion:card.stateVersion,templateVersion:card.templateVersion,...(choices?{choiceFormat:choices.format,choices:choices.choices,correctChoiceId:choices.correctChoiceId}:{})},answerJson,feedbackJson:feedback,grader,startedAt:now,submittedAt:now,revealedAt:now}});
 }
 const receipt=log=>({reviewLogId:log.id,cardId:log.cardId,rating:log.rating,stateVersion:log.cardAfterJson.stateVersion,dueAt:log.cardAfterJson.dueAt});
 export async function rate(db,userId,input,now=new Date()) {
@@ -441,18 +453,102 @@ export async function rate(db,userId,input,now=new Date()) {
   const attempt=await tx.attempt.findUnique({where:{userId_clientEventId:{userId,clientEventId:data.clientEventId}}});
   if(!attempt||attempt.cardId!==data.cardId||attempt.sessionId!==data.sessionId)throw new ReviewError('Commit and reveal the response first');
   if(attempt.promptSnapshotJson.stateVersion!==data.stateVersion||card.status!=='active')throw new ReviewError('Stale response; reload the session');
+  const log=await recordRating(tx,user,card,attempt,data,now);
+  return {...receipt(log),view:await viewInTransaction(tx,user,session,now,{choices:true})};
+ });
+}
+async function recordRating(tx,user,card,attempt,data,now) {
   const components=attempt.grader==='objective'?attempt.feedbackJson:data.components;
   const requestedRating=attempt.grader==='objective'?Math.min(3,data.rating):data.rating;
   const rating=effectiveRating(card.objective,requestedRating,components);
   const result=schedule(card.fsrsStateJson,now,rating,user.settingsJson.scheduler);
   const before={state:card.fsrsStateJson,dueAt:card.dueAt.toISOString(),stateVersion:card.stateVersion,status:card.status};
   const after={state:result.card,dueAt:result.card.due,stateVersion:card.stateVersion+1,status:'active'};
-  const log=await tx.reviewLog.create({data:{userId,cardId:card.id,sessionId:data.sessionId,clientEventId:data.clientEventId,reviewedAt:now,rating,durationMs:Math.min(2147483647,Math.max(0,now-attempt.startedAt)),libraryVersion:'5.4.2',schedulerConfigJson:user.settingsJson.scheduler,cardBeforeJson:before,cardAfterJson:after,libraryLogJson:result.log,promptSnapshotJson:attempt.promptSnapshotJson}});
+  const log=await tx.reviewLog.create({data:{userId:user.id,cardId:card.id,sessionId:attempt.sessionId,clientEventId:attempt.clientEventId,reviewedAt:now,rating,durationMs:Math.min(2147483647,Math.max(0,now-attempt.startedAt)),libraryVersion:'5.4.2',schedulerConfigJson:user.settingsJson.scheduler,cardBeforeJson:before,cardAfterJson:after,libraryLogJson:result.log,promptSnapshotJson:attempt.promptSnapshotJson}});
   await tx.card.update({where:{id:card.id},data:{fsrsStateJson:result.card,dueAt:new Date(result.card.due),stateVersion:{increment:1}}});
   const success=card.objective==='vocab_reading_meaning'?components.readingCorrect&&components.meaningCorrect:components.correct;
   await tx.attempt.update({where:{id:attempt.id},data:{outcome:success?'correct':card.objective==='vocab_reading_meaning'&&(components.readingCorrect||components.meaningCorrect)?'partial':'incorrect',feedbackJson:{...attempt.feedbackJson,...components,requestedRating:data.rating,effectiveRating:rating},reviewLogId:log.id}});
   await bury(tx,card,user,now);
-  return {...receipt(log),view:await viewInTransaction(tx,user,session,now,{choices:true})};
+  return log;
+}
+// Sheet mode (A10): every remaining question of the session at once, with its correct option, so the
+// browser can show the result instantly. Grading and scheduling still happen only in answerCard.
+export async function sessionSheet(db,userId,id,now=new Date()) {
+ const user=await db.user.findUnique({where:{id:userId}});
+ if(!user)throw new ReviewError('User ownership unavailable',403);
+ const session=await ownedSession(db,userId,id);
+ await settlePending(db,userId,id,now);
+ const entries=await sessionEntries(db,session);
+ const [reviewLogs,cards,used,failures]=await Promise.all([
+  db.attempt.findMany({where:{sessionId:id,userId,reviewLogId:{not:null}},select:{cardId:true},take:800}),
+  entryCards(db,user,entries,now),
+  answeredToday(db,user,now),
+  db.reviewLog.groupBy({by:['cardId'],where:{userId,cardId:{in:entries.map(e=>e.cardId)},rating:1,reviewedAt:{gte:new Date(now.getTime()-30*86400000)}},_count:true}),
+ ]);
+ const reviewed=reviewedCounts(reviewLogs),failed=new Map(failures.map(f=>[f.cardId,f._count])),seen=new Map(),open=[];
+ let completed=0,deferred=0;
+ for(const e of entries) {
+  const k=(seen.get(e.cardId)||0)+1;seen.set(e.cardId,k);
+  if((reviewed.get(e.cardId)||0)>=k){completed++;continue;}
+  const card=cards.get(e.cardId);
+  if(card?.stateVersion===e.stateVersion)open.push({card,role:e.role});else deferred++;
+ }
+ const pool=new Map(),kanjiIds=open.filter(({card})=>card.objective==='kanji_meaning').map(({card})=>card.itemId);
+ const [kanjiRows,exampleWords,revisions]=await Promise.all([
+  db.kanji.findMany({where:{itemId:{in:kanjiIds}}}),
+  kanjiExampleWordsFor(db,kanjiIds),
+  db.itemRevision.findMany({where:{itemId:{in:kanjiIds}},select:{itemId:true,revision:true,typedJson:true}}),
+ ]);
+ const kanjiBack=card=>{
+  const kanji=kanjiRows.find(row=>row.itemId===card.itemId);
+  const pinned=revisions.find(row=>row.itemId===card.itemId&&row.revision===card.promptSpecJson.itemRevision);
+  return kanji?kanjiFlashcard(db,card,kanji,pinned?.typedJson||{},exampleWords.get(card.itemId)):null;
+ };
+ const questions=(await Promise.all(open.map(async({card,role})=>{
+  const set=await recallChoices(db,user,card,session,pool);
+  if(!set)return null;
+  const {text,cue,highlight}=card.promptSpecJson,kanji=card.objective==='kanji_meaning';
+  const study=kanji?await kanjiBack(card):null;
+  return {
+   card:{id:card.id,itemId:card.itemId,objective:card.objective,stateVersion:card.stateVersion,role,prompt:{text,cue,highlight}},
+   recall:{format:set.format,fingerprint:set.fingerprint,choices:set.choices.map(({id,reading,meaning})=>({id,reading,meaning}))},
+   correctChoiceId:set.correctChoiceId,
+   repairSuggested:(failed.get(card.id)||0)>=5,
+   ...(kanji?{meaning:card.answerSpecJson.meaning,study}:{}),
+  };
+ }))).filter(Boolean);
+ return {sessionId:id,status:session.status,completed,total:entries.length,deferred,optionGaps:open.length-questions.length,used,limits:userCaps(user),elapsedActiveMs:sessionElapsedMs(session,now),timeBudgetMinutes:session.timeBudgetMinutes,questions};
+}
+// Responses committed by the earlier two-step flow but never rated are graded from their own stored feedback.
+async function settlePending(db,userId,sessionId,now) {
+ const where={sessionId,userId,reviewLogId:null,grader:'objective'};
+ if(!await db.attempt.count({where}))return;
+ await locked(db,userId,async(tx,user)=>{
+  for(const attempt of await tx.attempt.findMany({where})) {
+   const card=await tx.card.findFirst({where:{id:attempt.cardId,userId,status:'active'}});
+   if(card?.stateVersion===attempt.promptSnapshotJson.stateVersion)await recordRating(tx,user,card,attempt,{rating:3},now);
+  }
+ });
+}
+// One saved answer: commit, grade and schedule in a single transaction, in any order within the session.
+export async function answerCard(db,userId,input,now=new Date()) {
+ const data=responseSchema.parse(input);
+ return locked(db,userId,async(tx,user)=>{
+  const session=await ownedSession(tx,userId,data.sessionId),elapsedActiveMs=sessionElapsedMs(session,now);
+  const prior=await tx.reviewLog.findUnique({where:{userId_clientEventId:{userId,clientEventId:data.clientEventId}}});
+  if(prior){if(prior.cardId!==data.cardId||prior.sessionId!==data.sessionId||prior.cardBeforeJson.stateVersion!==data.stateVersion)throw new ReviewError('Event ID already used by another review');return {...receipt(prior),elapsedActiveMs};}
+  if(session.status!=='active')throw new ReviewError('Resume the session first');
+  const card=await tx.card.findFirst({where:{id:data.cardId,userId}});
+  const listed=entries=>entries.filter(e=>e.cardId===data.cardId);
+  if(!card||!listed(session.selectionSnapshotJson.entries).length)throw new ReviewError('Card ownership or selection mismatch',403);
+  if(card.stateVersion!==data.stateVersion||!listed(await sessionEntries(tx,session)).some(e=>e.stateVersion===data.stateVersion))throw new ReviewError('Stale card state; reload the session');
+  if(!await tx.card.count({where:{id:card.id,...eligible(now),status:{in:['new','active']}}}))throw new ReviewError('Card is not eligible');
+  if(await tx.attempt.count({where:{userId,sessionId:session.id,cardId:card.id,reviewLogId:null}}))throw new ReviewError('A response is already committed; reload the session');
+  const active=await activateCard(tx,user,card,now);
+  const attempt=await recordAttempt(tx,user,session,active,data,now);
+  const log=await recordRating(tx,user,active,attempt,{rating:3},now);
+  await tx.studySession.update({where:{id:session.id},data:{elapsedActiveMs,activeSince:now}});
+  return {...receipt(log),elapsedActiveMs};
  });
 }
 export async function stopSession(db,userId,id,now=new Date()){return locked(db,userId,async tx=>{const s=await ownedSession(tx,userId,id);if(s.status==='completed')throw new ReviewError('Session is completed');if(s.status==='active')await tx.studySession.update({where:{id},data:{status:'paused',elapsedActiveMs:sessionElapsedMs(s,now),activeSince:null}});return {savedAt:now.toISOString()};});}

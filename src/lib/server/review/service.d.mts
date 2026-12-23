@@ -5,6 +5,8 @@ export type Choice = {id:string; reading?:string; meaning?:string};
 export type RecallChoices = {format:'vocab_pair'|'kanji_meaning'|'kanji_reading'|'grammar_cloze'; choices:Choice[]; fingerprint:string};
 export type ReviewCard = {id:string;itemId:string;objective:string;status:string;stateVersion:number;role?:'new'|'review'|'again';prompt:{text:string;cue:string;highlight?:string;sourceEntryIds:string[];sources:{id:string;sourceId:string}[]}};
 export type SessionView = {sessionId:string;status:string;completed:number;total:number;deferred:number;optionGaps?:number;due:number;actionableDue:number;buriedDue:number;elapsedActiveMs:number;idleTooLong:boolean;timeBudgetMinutes:number;timeBudgetReached:boolean;used:ReviewCaps;limits:ReviewCaps;repairSuggested:boolean;card:ReviewCard|null;recall?:RecallChoices|null;attempt?:{clientEventId:string;answer:Answer;readingMatch?:boolean;grader?:string;components?:Record<string,boolean>;choice?:Choice};answer?:Answer;study?:StudyContent|null};
+export type SheetQuestion = {card:{id:string;itemId:string;objective:string;stateVersion:number;role:'new'|'review'|'again';prompt:{text:string;cue:string;highlight?:string}};recall:RecallChoices;correctChoiceId:string;repairSuggested:boolean;meaning?:string;study?:Pick<StudyContent,'readings'|'wordExamples'>|null};
+export type SessionSheet = {sessionId:string;status:string;completed:number;total:number;deferred:number;optionGaps:number;used:ReviewCaps;limits:ReviewCaps;elapsedActiveMs:number;timeBudgetMinutes:number;questions:SheetQuestion[]};
 export type { ReviewCaps } from "./selection.mjs";
 import type { ReviewCaps } from "./selection.mjs";
 export type StudyStatus={introducedAt:string|null;waiting:number;active:number;paused:number;missing:string[];optional:boolean};
@@ -23,6 +25,8 @@ export function resumeSession(db:PrismaClient,userId:string,id:string,now?:Date)
 export function introduce(db:PrismaClient,userId:string,sessionId:string,cardId:string,now?:Date):Promise<{answer:Answer;study:StudyContent|null}>;
 export function commitResponse(db:PrismaClient,userId:string,input:ResponseInput,now?:Date):Promise<{clientEventId:string;answer:Answer;readingMatch?:boolean;grader:string;view:SessionView}>;
 export function rate(db:PrismaClient,userId:string,input:ResponseInput & {rating:number;components?:Record<string,boolean>},now?:Date):Promise<{reviewLogId:string;cardId:string;rating:number;stateVersion:number;dueAt:string;view:SessionView}>;
+export function sessionSheet(db:PrismaClient,userId:string,id:string,now?:Date):Promise<SessionSheet>;
+export function answerCard(db:PrismaClient,userId:string,input:ResponseInput,now?:Date):Promise<{reviewLogId:string;cardId:string;rating:number;stateVersion:number;dueAt:string;elapsedActiveMs:number}>;
 export function stopSession(db:PrismaClient,userId:string,id:string,now?:Date):Promise<{savedAt:string}>;
 export function dashboard(db:PrismaClient,userId?:string,now?:Date):Promise<Dashboard>;
 export function updateBudget(db:PrismaClient,userId:string,minutes:number):Promise<{timeBudgetMinutes:number}>;
