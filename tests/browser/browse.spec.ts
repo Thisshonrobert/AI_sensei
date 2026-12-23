@@ -106,7 +106,8 @@ test('approved local mnemonics distinguish complete text from excerpts; radical 
   try {
     const kanji=await db.kanji.findFirstOrThrow();
     const source=await db.source.create({data:{id:randomUUID(),title:'Synthetic mnemonic reference',sourceType:'dictionary',language:'en'}});
-    const complete='A tree and a sun help you remember synthetic meaning. '+ 'This is a synthetic memory aid with enough space to read on a phone. '.repeat(8)+'The complete ending is here.';
+    const [meaning]=kanji.meaningsJson as string[];
+    const complete=`A tree and a sun help you remember ${meaning}. `+ 'This is a synthetic memory aid with enough space to read on a phone. '.repeat(8)+'The complete ending is here.';
     for (const [key,payload,status] of [
       ['full',{meaningMnemonic:complete},'approved'],
       ['excerpt',{meaningMnemonicExcerpt:'A tree and a sun…'},'approved'],
@@ -123,15 +124,15 @@ test('approved local mnemonics distinguish complete text from excerpts; radical 
     await expect(page.locator('.browse-face [data-wanikani-reference]')).toHaveCount(0);
     await expect(page.getByText('UNAPPROVED mnemonic must stay hidden')).toHaveCount(0);
     await page.getByRole('link',{name:'Entry details',exact:true}).click();
-    const full=page.locator('.content-block:not(.draft) > [data-wanikani-reference]').filter({hasText:'The complete ending is here.'});
+    const full=page.getByRole('region',{name:'WaniKani mnemonics',exact:true});
     await expect(full.getByRole('heading',{name:'Meaning mnemonic',exact:true})).toBeVisible();
     await expect(full.locator('.mnemonic')).toHaveText(complete);
     await expect(full.locator('.radical-tile')).toHaveCount(2);
     await expect(full.locator('.radical-plus')).toHaveText('+');
     await expect(full.locator('mark.radical-tone-0')).toHaveText('tree');
     await expect(full.locator('mark.radical-tone-1')).toHaveText('sun');
-    await expect(full.locator('mark.meaning-highlight')).toHaveText('synthetic meaning');
-    await expect(page.locator('.content-block:not(.draft) > [data-wanikani-reference]').getByText('Only an excerpt is stored; the rest is unavailable locally.')).toHaveCount(0);
+    await expect(full.locator('mark.meaning-highlight')).toHaveText(meaning);
+    await expect(full.getByText('Only an excerpt is stored; the rest is unavailable locally.')).toHaveCount(0);
     await page.setViewportSize({width:375,height:812});
     const ending=full.locator('.mnemonic'); await ending.scrollIntoViewIfNeeded();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
