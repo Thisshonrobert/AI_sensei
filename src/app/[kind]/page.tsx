@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { listItems, listKanjiMeanings, studiedIds } from '@/lib/server/content/catalog';
+import { listItems, listKanjiMeanings, listTamilCues, studiedIds } from '@/lib/server/content/catalog';
 import { LOCAL_USER_ID } from '@/lib/server/review/service.mjs';
 import { parseKind, titles } from '@/lib/server/content/catalog-input';
 import { ItemLink, Pagination, name } from '@/components/reference';
@@ -9,8 +9,11 @@ import { RecallMode, RecallRow } from '@/components/active-recall';
 export default async function Catalog({params, searchParams}: {params: Promise<{kind: string}>; searchParams: Promise<{list?: string; page?: string; query?: string}>}) {
   const kind = parseKind((await params).kind);if (!kind) notFound();
   const result = await listItems(kind, await searchParams);
-  const kanjiMeanings = kind !== 'grammar' ? await listKanjiMeanings(result.items) : null;
-  const studied = await studiedIds(LOCAL_USER_ID, result.items.map(item => item.id));
+  const ids = result.items.map(item => item.id);
+  const [meanings, studied] = await Promise.all([
+    kind === 'grammar' ? listTamilCues(ids) : listKanjiMeanings(result.items),
+    studiedIds(LOCAL_USER_ID, ids),
+  ]);
   const firstCard=(result.page-1)*50+1;
   const flashcardParams=new URLSearchParams({card:String(firstCard),...(result.context?{list:"context"}:{}),...(result.query?{query:result.query}:{})});
   return <><h1>{titles[kind]}</h1><div className="catalog-actions"><p className="muted">{result.count} entries</p>
@@ -28,7 +31,7 @@ export default async function Catalog({params, searchParams}: {params: Promise<{
     {kind === 'grammar' && <Link className="button-link" href="/grammar/contrast">Confusable grammar practice</Link>}
     {result.items.length ? <RecallMode><ol className="entry-list" start={firstCard}>{result.items.map(item =>
       <li key={item.id} id={`item-${item.id}`}>
-        <RecallRow title={name(item)}><ItemLink item={item} meaning={kanjiMeanings?.get(item.id)} studied={studied.has(item.id)} /></RecallRow>
+        <RecallRow title={name(item)}><ItemLink item={item} meaning={meanings.get(item.id)} studied={studied.has(item.id)} /></RecallRow>
       </li>)}</ol></RecallMode> : <p className="empty">No matching entries.</p>}
     <Pagination path={`/${kind}`} {...result} />
   </>;

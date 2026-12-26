@@ -23,19 +23,18 @@ function KanjiMeanings({item}:{item:DetailItem}) {
 }
 // AI-generated spoken-Tamil study aid (scripts/generate-tamil-grammar.mjs); always labelled, never book wording.
 export const isTamilExplanation=(content:{kind:string;status:string;payloadJson:Prisma.JsonValue})=>content.kind==='explanation' && content.status==='approved' && object(content.payloadJson).kind==='generatedTamilExplanation';
-function TamilLine({line,japanese}:{line:Prisma.JsonValue;japanese?:string}) {
-  const l=object(line);
-  return <div className="tamil-line">{japanese && <p lang="ja" className="japanese">{japanese}</p>}<p><strong>{text(l.tanglish)}</strong> <span lang="ta">({text(l.tamil)})</span></p><p className="muted">{text(l.english)}</p></div>;
-}
 function TamilExplanation({item}:{item:DetailItem}) {
   const content=item.contentLinks.find(({content})=>isTamilExplanation(content))?.content;
   if(!content)return null;
-  const p=object(content.payloadJson),equivalents=Array.isArray(p.equivalents)?p.equivalents:[];
-  return <div className="fact" data-tamil-explanation><dt>Tamil explanation</dt><dd><Origin origin={content.origin}/> <span className="badge generated" data-ai-addition>Added by AI</span>
-    <TamilLine line={p.meaning ?? null}/>
-    {equivalents.length>0 && <><p className="field-label">Say it in Tamil</p>{equivalents.map((e,i)=><TamilLine key={i} line={e}/>)}</>}
-    {text(p.note) && <p>{text(p.note)}</p>}
-    {p.example && <><p className="field-label">Example</p><TamilLine line={p.example} japanese={text(object(p.example).japanese)}/></>}
+  const p=object(content.payloadJson), meaning=object(p.meaning ?? null), example=object(p.example ?? null);
+  return <div className="fact" data-tamil-explanation><dt>Tamil explanation<br/><span className="badge generated" data-ai-addition>Added by AI</span></dt><dd>
+    <strong lang="ta" data-tamil-cue>{text(meaning.tamil)}</strong>
+    {text(meaning.tanglish) && <div className="muted" lang="ta-Latn">{text(meaning.tanglish)}</div>}
+    {text(p.nuance) ? <p lang="ta">{text(p.nuance)}</p> : <p>{text(p.note)}</p>}
+    {text(example.japanese) && <div className="tamil-example">
+      <div lang="ja" className="japanese sentence grammar-example">{text(example.japanese)}</div>
+      <div lang="ta">{text(example.tamil)}</div>
+    </div>}
   </dd></div>;
 }
 export function ItemFacts({item,primaryKanjiMeaning}:{item:DetailItem;primaryKanjiMeaning?:string}) {
@@ -47,10 +46,10 @@ export function ItemFacts({item,primaryKanjiMeaning}:{item:DetailItem;primaryKan
     <dl className="facts">
       {v && <><Fact label="Reading" value={v.reading}/><Fact label="Selected meaning" value={resolveKanjiMeanings(item.contentLinks.map(({content})=>content),v.meaningEn).text}/>{supplied(v.partOfSpeech) && <Fact label="Part of speech" value={v.partOfSpeech}/>}</>}
       {k && <>{primaryKanjiMeaning ? <div className="fact" data-kanji-meanings data-meaning-source="wanikani"><dt>Primary meaning</dt><dd>{primaryKanjiMeaning}{' '}<span className="badge">WaniKani</span></dd></div> : <KanjiMeanings item={item}/>}<Fact label="On’yomi" value={text(k.onReadingsJson)}/><Fact label="Kun’yomi" value={text(k.kunReadingsJson)}/></>}
-      {g && <>{g.explanationJa && <Fact label="Japanese explanation" value={g.explanationJa}/>}
+      {g && <><TamilExplanation item={item}/>
+        {g.explanationJa && <Fact label="Japanese explanation" value={g.explanationJa}/>}
         {g.explanationEn ? <Fact label="English explanation" value={g.explanationEn}/> : english ? <div className="fact" data-english-explanation><dt>English explanation</dt><dd><Origin origin={english.origin}/><p data-explanation-text>{text(object(english.payloadJson).translation)}</p></dd></div> : <Fact label="English explanation" value=""/>}
         <Fact label="Formation" value={Array.isArray(g.formationRulesJson) ? g.formationRulesJson.map(r => text(object(r).sourceWording) || text(object(r).label)).filter(Boolean).join('\n') : ''}/>
-        <TamilExplanation item={item}/>
       </>}
     </dl>
     {v && <section aria-label="Kanji in this word"><h3>Kanji in this word</h3><VocabularyComponents item={item}/>{connection && <aside className="kanji-connection"><h4>How the kanji connect</h4><p>{connection}</p>{generatedConnection && <small>AI-generated</small>}</aside>}</section>}

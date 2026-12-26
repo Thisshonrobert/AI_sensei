@@ -62,7 +62,7 @@ export default async function Detail({params}: {params: Promise<{kind: string; i
     <section><h2>Examples &amp; study notes</h2>{references.length ? <StudyExamples itemId={id} entries={references.map(({content,reading,supplement}) => ({
       id: content.id,
       eligible: content.kind === 'sentence' && content.status === 'approved' && !content.successor && !!object(content.payloadJson).japanese,
-      block: <ContentBlock content={content} targetMeanings={shownMeanings} meaningSupplement={supplement} displayReading={reading} showEvidence={false} showMnemonic={!mnemonic && (!item.kanji || content.status !== 'approved' || !!content.successor)} showRadicals={!item.kanji}/>
+      block: <ContentBlock content={content} grammarExample={kind==='grammar'} targetMeanings={shownMeanings} meaningSupplement={supplement} displayReading={reading} showEvidence={false} showMnemonic={!mnemonic && (!item.kanji || content.status !== 'approved' || !!content.successor)} showRadicals={!item.kanji}/>
     }))}/> : <p className="empty">No examples supplied.</p>}{item.contentLinks.length===120 && <p className="notice">Showing the first 120 linked references. Browse sources for more.</p>}</section>
     <ExamQuestions tested={exam('target')} mentioned={exam('mention')}/>
     {questions.length>0 && <details><summary>Reference questions · {questions.length}</summary>{questions.map(({content}) => <ContentBlock key={content.id} content={content} showEvidence={false}/>)}</details>}

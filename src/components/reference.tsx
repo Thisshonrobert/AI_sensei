@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Prisma } from '@prisma/client';
 import type { CatalogContent, CatalogItem, Citation } from '@/lib/server/content/catalog';
 import { KanjiMnemonic } from './kanji-mnemonic';
+import { spaceExample } from '@/lib/server/content/grammar-spacing.mjs';
 
 export function object(value: Prisma.JsonValue): Prisma.JsonObject {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -13,7 +14,7 @@ export function text(value: Prisma.JsonValue | undefined) {
 export function name(item: CatalogItem) { return item.vocabulary?.writtenForm || item.kanji?.glyph || item.grammar?.pattern || 'Missing title'; }
 export function summary(item: CatalogItem, meaning?: string) { return meaning || item.vocabulary?.meaningEn || text(item.kanji?.meaningsJson) || item.grammar?.explanationJa || 'Not supplied'; }
 export function ItemLink({item, meaning, studied}: {item: CatalogItem; meaning?: string; studied?: boolean}) {
-  return <Link data-item-link href={`/${item.kind}/${item.id}`} className="entry-link">{studied && <span className="studied-tick" role="img" aria-label="Studied" title="Studied">✓</span>}<span lang="ja" className="japanese">{name(item)}</span><span>{item.vocabulary?.reading && <span lang="ja" className="reading">{item.vocabulary.reading} · </span>}{summary(item, meaning)}</span></Link>;
+  return <Link data-item-link href={`/${item.kind}/${item.id}`} className="entry-link">{studied && <span className="studied-tick" role="img" aria-label="Studied" title="Studied">✓</span>}<span lang="ja" className="japanese">{name(item)}</span><span>{item.vocabulary?.reading && <span lang="ja" className="reading">{item.vocabulary.reading} · </span>}{item.grammar && meaning ? <><span lang="ta">{meaning}</span> <small className="badge generated">AI</small></> : summary(item, meaning)}</span></Link>;
 }
 export function Origin({origin, dictionary = false}: {origin: string; dictionary?: boolean}) {
   if(dictionary)return null;
@@ -51,13 +52,15 @@ function EvidenceRecord({citation:c}:{citation:Citation}) {
     </>}
   </div>;
 }
-export function ContentBlock({content,targetMeanings,meaningSupplement,displayReading,showEvidence=true,showMnemonic=true,showRadicals=true}: {content: CatalogContent;targetMeanings?:Prisma.JsonValue;meaningSupplement?:CatalogContent|null;displayReading?:string;showEvidence?:boolean;showMnemonic?:boolean;showRadicals?:boolean}) {
+export async function ContentBlock({content,targetMeanings,meaningSupplement,displayReading,grammarExample=false,showEvidence=true,showMnemonic=true,showRadicals=true}: {content: CatalogContent;targetMeanings?:Prisma.JsonValue;meaningSupplement?:CatalogContent|null;displayReading?:string;grammarExample?:boolean;showEvidence?:boolean;showMnemonic?:boolean;showRadicals?:boolean}) {
   const p = object(content.payloadJson);
   const dictionary = content.origin === 'user' && content.sourceEntries.some(c => c.source.sourceType === 'dictionary');
   const uncertainty = text(p.uncertainty);
   const questionReview = object(p.questionReview ?? null);
   const deferred = content.kind === 'question' && questionReview.grammarConnections === 'intentionally_deferred';
   const japanese = text(p.japanese || p.originalJapanese || p.prompt);
+  const reading = displayReading || text(p.reading);
+  const spaced = grammarExample && content.kind === 'sentence' ? await spaceExample(japanese, reading) : null;
   const wordExample = content.kind === 'sentence' && japanese.length > 0 && japanese.length <= 24 && !/[\s。、！？!?]/u.test(japanese);
   const kanjiReference = ['dictionaryKanjiReference','generatedKanjiMnemonic'].includes(text(p.kind));
   const showStoredMeanings = !kanjiReference || showMnemonic;
@@ -66,9 +69,9 @@ export function ContentBlock({content,targetMeanings,meaningSupplement,displayRe
   return <article data-content-id={content.id} className={`content-block ${wordExample ? 'word-example' : ''} ${content.status === 'draft' ? 'draft' : ''}`}>
     <div className="flex flex-wrap gap-2 items-center">{content.origin === 'generated' && <Origin origin={content.origin}/>} {p.addedBy === 'AI' && <span className="badge generated" data-ai-addition>Added by AI</span>}{(content.successor || deferred || content.status === 'draft') && <span className="status">{content.successor ? `Historical revision ${content.revision} · superseded` : deferred ? 'Reference only · connections deferred' : 'Unresolved draft · reference only'}</span>}</div>
     {deferred ? <p className="notice" data-question-deferral>{questionReview.sourceAnswerTextVerified === true ? 'Answer text checked by you. ' : 'Source answer text not yet checked. '}Grammar connections intentionally deferred. Reference only; excluded from scored and scheduled use.</p> : content.kind === 'question' && (p.answerVerified !== true || p.targetsVerified !== true) && <p className="notice">Answer key and grammar targets are unresolved. This question is excluded from scored use.</p>}
-    {(p.japanese || p.originalJapanese || p.prompt) && <p className="japanese sentence" lang="ja">{text(p.japanese || p.originalJapanese || p.prompt)}</p>}
+    {japanese && <p className={spaced ? 'japanese sentence grammar-example' : 'japanese sentence'} lang="ja">{spaced?.japanese ?? japanese}</p>}
     {p.fieldPath && content.status === 'draft' && <p className="field-label">Supplement to {text(p.fieldPath)}</p>}
-    {(displayReading || text(p.reading)) && <p lang="ja" className="reading">{displayReading || text(p.reading)}</p>}
+    {reading && <p lang="ja" className={spaced ? 'reading grammar-example' : 'reading'}>{spaced?.reading ?? reading}</p>}
     {p.translation && <p>{text(p.translation)}</p>}
     {kanjiReference && <KanjiMnemonic payload={p} targetMeanings={targetMeanings} showMnemonic={showMnemonic} showRadicals={showRadicals}/>}
     {showEvidence && p.kind === 'vocabularyComponentAid' && <p>Supplementary component readings and meanings, checked against dictionary references. These are study aids; the textbook fields remain separate.</p>}
