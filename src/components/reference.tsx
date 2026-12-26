@@ -17,19 +17,24 @@ export function ItemLink({item, meaning, studied}: {item: CatalogItem; meaning?:
 }
 export function Origin({origin, dictionary = false}: {origin: string; dictionary?: boolean}) {
   if(dictionary)return null;
+  if(origin==='youtube')return <span className="badge">YouTube</span>;
   return <span className={`badge ${origin === 'generated' ? 'generated' : ''}`}>{origin === 'book' ? 'Book' : origin === 'generated' ? 'Generated' : 'User'}</span>;
 }
 export function Citations({citations}: {citations: Citation[]}) {
   return <ul className="citations">{citations.map(c => <li key={c.id}>
     <details className="inline-evidence"><summary>{c.source.title}{c.printedPage && ` · p. ${c.printedPage}`}</summary>
-    <Origin origin={c.source.sourceType === 'book' ? 'book' : 'user'} dictionary={c.source.sourceType === 'dictionary'} />
-    <p className="locator">{c.printedPage ? `Printed p. ${c.printedPage}` : 'Printed page not confirmed'}{c.pdfPageIndex !== null ? ` · excerpt PDF p. ${c.pdfPageIndex + 1}` : ' · PDF page not confirmed'}</p>
+    <Origin origin={c.source.sourceType} dictionary={c.source.sourceType === 'dictionary'} />
+    {c.source.sourceType==='youtube' ? <VideoEvidence url={text(object(c.fieldPresenceJson).video)} /> : <p className="locator">{c.printedPage ? `Printed p. ${c.printedPage}` : 'Printed page not confirmed'}{c.pdfPageIndex !== null ? ` · excerpt PDF p. ${c.pdfPageIndex + 1}` : ' · PDF page not confirmed'}</p>}
     {object(c.fieldPresenceJson).reviewBasis === 'user_accepted_without_pdf_comparison' && <p className="acceptance">Accepted without PDF comparison</p>}
     {c.successor && <p className="muted">Historical source evidence · revision {c.revision}</p>}
     <EvidenceRecord citation={c}/>
     <Link data-source-link href={`/sources/${c.source.id}?record=${c.id}#record-${c.id}`}>Open source page</Link>
     </details>
   </li>)}</ul>;
+}
+function VideoEvidence({url}:{url:string}) {
+  if(!/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}&t=\d+s$/.test(url)) return null;
+  return <p className="locator"><a href={url} target="_blank" rel="noreferrer">Watch from this timestamp</a> · Automatic captions · JMdict readings · AI-assisted meanings</p>;
 }
 function EvidenceRecord({citation:c}:{citation:Citation}) {
   const item=c.item, p=object(c.content?.payloadJson ?? null);
@@ -77,8 +82,8 @@ export function ContentBlock({content,targetMeanings,meaningSupplement,displayRe
     {showEvidence && <details><summary>Sources &amp; evidence</summary><Origin origin={content.origin} dictionary={dictionary}/>{p.kind === 'vocabularyComponentAid' && <p className="muted">Dictionary extracts adapted from JMdict and KANJIDIC2, © EDRDG and Jim Breen, <a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Contextual reading review and gloss selection by AI.</p>}<Citations citations={content.sourceEntries} /></details>}
   </article>;
 }
-export function Pagination({path, page, count, query = ''}: {path: string; page: number; count: number; query?: string}) {
-  const url = (p: number) => `${path}?${new URLSearchParams({ page: String(p), ...(query ? { query } : {}) })}`;
+export function Pagination({path, page, count, query = '', context}: {context?: boolean; path: string; page: number; count: number; query?: string}) {
+  const url = (p: number) => `${path}?${new URLSearchParams({ page: String(p), ...(context ? {list:"context"} : {}), ...(query ? { query } : {}) })}`;
   return <nav className="pagination" aria-label="Pagination">{page > 1 && <><Link href={url(page - 1)}>← Previous</Link><Link className="page-arrow prev" href={url(page - 1)} aria-label="Previous page">‹</Link></>}<span>Page {page} · {count} records</span>{page * 50 < count && <><Link href={url(page + 1)}>Next →</Link><Link className="page-arrow next" href={url(page + 1)} aria-label="Next page">›</Link></>}</nav>;
 }
 export function Fact({label, value, origins, citations}: {label: string; value: string; origins?: string[]; citations?: Citation[]}) {

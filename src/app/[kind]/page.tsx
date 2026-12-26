@@ -6,15 +6,25 @@ import { parseKind, titles } from '@/lib/server/content/catalog-input';
 import { ItemLink, Pagination, name } from '@/components/reference';
 import { RecallMode, RecallRow } from '@/components/active-recall';
 
-export default async function Catalog({params, searchParams}: {params: Promise<{kind: string}>; searchParams: Promise<{page?: string; query?: string}>}) {
+export default async function Catalog({params, searchParams}: {params: Promise<{kind: string}>; searchParams: Promise<{list?: string; page?: string; query?: string}>}) {
   const kind = parseKind((await params).kind);if (!kind) notFound();
   const result = await listItems(kind, await searchParams);
   const kanjiMeanings = kind !== 'grammar' ? await listKanjiMeanings(result.items) : null;
   const studied = await studiedIds(LOCAL_USER_ID, result.items.map(item => item.id));
   const firstCard=(result.page-1)*50+1;
-  const flashcardParams=new URLSearchParams({card:String(firstCard),...(result.query?{query:result.query}:{})});
-  return <><h1>{titles[kind]}</h1><div className="catalog-actions"><p className="muted">{result.count} entries{result.contextCount>0 && <> · {result.count-result.contextCount} textbook vocabulary + {result.contextCount} kanji context words</>}</p>{kind!=='grammar' ? <Link className="button-link" href={`/${kind}/flashcards?${flashcardParams}`}>Browse flashcards</Link> : <Link className="button-link" href="/grammar/exercises">Lesson exercises · ungraded</Link>}</div>
-    <form className="search" method="get"><label htmlFor="query">Find an entry</label><div className="flex gap-2"><input id="query" name="query" maxLength={100} defaultValue={result.query} placeholder={kind === 'vocabulary' ? 'Japanese, reading or meaning' : 'Japanese pattern or character'} /><button>Search</button></div></form>
+  const flashcardParams=new URLSearchParams({card:String(firstCard),...(result.context?{list:"context"}:{}),...(result.query?{query:result.query}:{})});
+  return <><h1>{titles[kind]}</h1><div className="catalog-actions"><p className="muted">{result.count} entries</p>
+    {kind==='vocabulary' && <nav aria-label="Vocabulary lists" className="flex gap-2">
+      {['Core vocabulary','Kanji context words'].map((label,index)=>{
+        const context=index===1;
+        const params=new URLSearchParams(flashcardParams);
+        params.delete('card');
+        if(context) params.set('list','context'); else params.delete('list');
+        return context===result.context ? <strong key={label} aria-current="page">{label}</strong> : <Link key={label} href={`/vocabulary?${params}`}>{label}</Link>;
+      })}
+    </nav>}
+    {kind!=='grammar' ? <Link className="button-link" href={`/${kind}/flashcards?${flashcardParams}`}>Browse flashcards</Link> : <Link className="button-link" href="/grammar/exercises">Lesson exercises · ungraded</Link>}</div>
+    <form className="search" method="get">{result.context && <input type="hidden" name="list" value="context"/>}<label htmlFor="query">Find an entry</label><div className="flex gap-2"><input id="query" name="query" maxLength={100} defaultValue={result.query} placeholder={kind === 'vocabulary' ? 'Japanese, reading or meaning' : 'Japanese pattern or character'} /><button>Search</button></div></form>
     {kind === 'grammar' && <Link className="button-link" href="/grammar/contrast">Confusable grammar practice</Link>}
     {result.items.length ? <RecallMode><ol className="entry-list" start={firstCard}>{result.items.map(item =>
       <li key={item.id} id={`item-${item.id}`}>

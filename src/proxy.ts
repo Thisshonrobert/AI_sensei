@@ -8,6 +8,10 @@ export function proxy(request: NextRequest) {
   if (!password) {
     return (process.env.VERCEL || process.env.RENDER) ? new NextResponse('Not configured', { status: 503 }) : NextResponse.next();
   }
+  // Render probes carry no credentials. Return no study data or page content.
+  if (request.nextUrl.pathname === '/healthz' && ['GET', 'HEAD'].includes(request.method)) {
+    return new NextResponse(null, { status: 204 });
+  }
   const header = request.headers.get('authorization') ?? '';
   if (header.startsWith('Basic ')) {
     try {

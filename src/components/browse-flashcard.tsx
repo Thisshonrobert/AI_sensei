@@ -3,13 +3,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
-export function BrowseFlashcard({front,back,position,count,kind,query,itemId}:{front:string;back:ReactNode;position:number;count:number;kind:string;query:string;itemId:string}) {
+export function BrowseFlashcard({front,back,position,count,kind,filters,itemId}:{front:string;back:ReactNode;position:number;count:number;kind:string;filters:string;itemId:string}) {
   const [face,setFace]=useState({itemId,flipped:false});
   const flipped=face.itemId===itemId && face.flipped;
   const previous=useRef<HTMLButtonElement>(null), next=useRef<HTMLButtonElement>(null), flip=useRef<HTMLButtonElement>(null), pendingFocus=useRef<'previous'|'next'|null>(null);
   const router=useRouter();
   useEffect(()=>{if(pendingFocus.current){const button=pendingFocus.current==='previous'?previous.current:next.current;(button?.disabled?flip.current:button)?.focus();pendingFocus.current=null;}},[itemId]);
-  function navigate(card:number) { pendingFocus.current=card<position?'previous':'next';setFace({itemId,flipped:false});router.push(`/${kind}/flashcards?${new URLSearchParams({card:String(card),...(query?{query}:{})})}`,{scroll:false}); }
+  function navigate(card:number) { pendingFocus.current=card<position?'previous':'next';setFace({itemId,flipped:false});router.push(`/${kind}/flashcards?${new URLSearchParams({card:String(card)})}${filters?'&'+filters:''}`,{scroll:false}); }
   return <section className="browse-study" aria-label="Flashcard browsing">
     <div className="browse-meta"><p role="status" aria-live="polite">Card {position} of {count}</p><Link href={`/${kind}/${itemId}`}>Entry details</Link></div>
     <div className="browse-stage">

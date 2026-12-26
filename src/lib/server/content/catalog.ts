@@ -35,17 +35,18 @@ export async function listKanjiMeanings(items: readonly { id: string; kanji: { m
   return new Map([...byItem].map(([itemId, contents]) => [itemId, resolveKanjiMeanings(contents, book.get(itemId)).text]));
 }
 
-export async function listItems(kind: Kind, input: {page?: string; query?: string}) {
+export async function listItems(kind: Kind, input: {page?: string; query?: string; list?: string}) {
   const paging = pageInput(input);
   const contains = { contains: paging.query, mode: 'insensitive' as const };
   const filter: Prisma.ItemWhereInput = !paging.query ? {} : kind === 'vocabulary' ? { vocabulary: { OR: [{ writtenForm: contains }, { reading: contains }, { meaningEn: contains }] } } : kind === 'kanji' ? { kanji: { glyph: contains } } : { grammar: { pattern: contains } };
-  const where = { kind, status: 'approved', ...filter };
+  const context = kind === 'vocabulary' && input.list === 'context';
+  const membership = kind === 'vocabulary' ? { sourceEntries: { [context ? 'some' : 'none']: { curriculumRole: 'context_reference', successor: null } } } : {};
+  const where = { ...membership, kind, status: 'approved', ...filter };
   const [items, count] = await Promise.all([
     db.item.findMany({ where, select: itemSelect, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: 50, skip: paging.skip }),
     db.item.count({ where }),
   ]);
-  const contextCount=kind==='vocabulary'?await db.item.count({where:{...where,sourceEntries:{some:{curriculumRole:'context_reference',successor:null}}}}):0;
-  return { items, count, contextCount, ...paging };
+  return { items, count, context, ...paging };
 }
 // Items the learner has marked studied at least once (introducedAt is set once and never cleared).
 export async function studiedIds(userId: string, ids: readonly string[]) {

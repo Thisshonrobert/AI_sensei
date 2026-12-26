@@ -616,7 +616,7 @@ async function poolSummary(tx,user,now){
 export async function dashboard(db,userId=LOCAL_USER_ID,now=new Date()) {
  const progress={};
  for(const kind of ['vocabulary','kanji','grammar']){
-  const membership=kind==='kanji'?{curriculumRole:'core_kanji'}:{OR:[{curriculumRole:null},{curriculumRole:{not:'context_reference'}}],source:{sourceType:'book'}};
+  const membership=kind==='kanji'?{curriculumRole:'core_kanji'}:{OR:[{curriculumRole:null},{curriculumRole:{not:'context_reference'}}],source:{sourceType:kind==='vocabulary'?{in:['book','youtube']}:'book'}};
   const where={kind,status:'approved',sourceEntries:{some:{verificationStatus:'verified',successor:null,...membership}}};
   const introduced=await db.item.count({where:{...where,userItems:{some:{userId,introducedAt:{not:null}}}}});
   // Studied items outside the core pool (e.g. contextual vocabulary) are shown beside, not inside, the core fraction.

@@ -115,9 +115,11 @@ test('first-page kanji prefer WaniKani references and show unique approved words
   }
 });
 
-test('vocabulary count distinguishes textbook entries from kanji context words',async({page})=>{
+test('vocabulary separates context words and keeps their navigation scoped',async({page})=>{
   await page.goto('/vocabulary');
-  const counts=(await page.locator('.catalog-actions').textContent())!.match(/(\d+) entries · (\d+) textbook vocabulary \+ (\d+) kanji context words/);
-  expect(counts).not.toBeNull();
-  expect(Number(counts![1])).toBe(Number(counts![2])+Number(counts![3]));
+  await expect(page.locator('.catalog-actions strong')).toHaveText('Core vocabulary');
+  await page.getByRole('link',{name:'Kanji context words'}).click();
+  await expect(page.locator('.catalog-actions strong')).toHaveText('Kanji context words');
+  await expect(page.getByRole('link',{name:'Browse flashcards'})).toHaveAttribute('href',/list=context/);
+  await expect(page.locator('form.search input[name=list]')).toHaveValue('context');
 });
