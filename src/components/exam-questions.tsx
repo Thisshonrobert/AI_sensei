@@ -25,6 +25,18 @@ function Question({ question }: { question: ExamQuestion }) {
       <div role="status">{checked && <>
         <p>{choice === answer ? 'Correct.' : `Wrong. The answer is ${answer}.`}</p>
         {full && <p className="japanese exam-text" lang="ja">{full.before}<mark>{full.filled}</mark>{full.after}</p>}
+        {question.notes && <section className="exam-notes" aria-label="Option explanations">
+          <h3>{section === 8 ? 'How the pieces fit' : 'Why each option fits or doesn’t'}</h3>
+          <small className="muted">AI study notes · unverified</small>
+          <ol>{question.notes.map(({meaning,reason},i) => {
+            const correct = i+1 === answer;
+            return <li key={i} data-keyed={correct}>
+              <strong lang="ja">{options[i]}</strong> · {meaning}
+              <div>{correct && <b>{section === 8 ? '★ ' : 'Answer · '}</b>}
+                {section === 8 && question.order && <b>Position {question.order.indexOf(i+1)+1} · </b>}{reason}</div>
+            </li>;
+          })}</ol>
+        </section>}
         {sourceNote && <p className="muted">Note on this copy: {sourceNote}</p>}
       </>}</div>
     </form>
@@ -38,6 +50,6 @@ export function ExamQuestions({ tested, mentioned }: { tested: ExamQuestion[]; m
     <h2>Real exam questions</h2>
     <p className="muted">From past N2 papers. Draft: typed copies, not yet reviewed. Your answers here are not saved.</p>
     {tested.length > 0 && list(tested)}
-    {mentioned.length > 0 && <><h3>This pattern as a wrong option</h3>{list(mentioned)}</>}
+    {mentioned.length > 0 && <><h3>This pattern in other options</h3>{list(mentioned)}</>}
   </section>;
 }

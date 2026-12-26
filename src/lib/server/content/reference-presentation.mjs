@@ -12,6 +12,8 @@ export function referencePresentation(contents){
  const rows=contents.map(content=>{
   const p=content.payloadJson;let supplement=null,resolvedReading=text(p.reading);
   if(content.kind==='sentence'&&content.status==='approved'){
+   // Keep the original evidence and consume its supplements as usual.
+   if(content.origin==='generated'&&p.kind==='grammarExampleReplacement'&&p.japanese&&p.translation&&p.tamil)consumed.add(p.replaces);
    // Dictionary word meanings are JMdict lookups; an unreviewed one still fills a sentence that has no meaning.
    const sameJapanese=contents.filter(c=>c.kind==='explanation'&&(c.status==='approved'||c.payloadJson.kind==='dictionaryWordMeaning')&&!c.successor&&text(c.payloadJson.originalJapanese)===text(p.japanese));
    // Generated example-language records repeat the book sentence. Merge one usable record

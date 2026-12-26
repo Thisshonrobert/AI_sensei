@@ -1,5 +1,24 @@
 import { test, expect } from '@playwright/test';
 
+test('three bilingual suffix examples and post-answer option explanations', async ({page}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/grammar?query=' + encodeURIComponent('げ'));
+  await page.locator('[data-item-link]').filter({has:page.locator('.japanese',{hasText:/^[～〜]げ$/})}).click();
+  const examples = page.locator('[data-content-id]').filter({has:page.locator('[lang="ta"]')});
+  await expect(examples).toHaveCount(3);
+  await expect(examples.locator('mark')).toHaveText(['げ','げ','げ']);
+  await page.goto('/grammar?query=' + encodeURIComponent('てならない'));
+  await page.locator('[data-item-link]').first().click();
+  const question = page.getByTestId('exam-question').first();
+  await question.getByRole('radio').first().check();
+  await expect(question.locator('.exam-notes')).toHaveCount(0);
+  await question.getByRole('button',{name:'Check',exact:true}).click();
+  await expect(question.locator('.exam-notes li')).toHaveCount(4);
+  await expect(question.locator('.exam-notes li[data-keyed=true]')).toHaveCount(1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
 test('Tamil grammar cues distinguish patterns, respect recall and wrap on mobile', async ({page}) => {
   test.setTimeout(120_000);
   await page.setViewportSize({width:375, height:812});

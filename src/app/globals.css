@@ -331,6 +331,10 @@ footer.illustrated-footer { width:100%; max-width:none; padding:0; margin:0; bor
 .sheet .recall-choices label[data-result=correct] { border-color: #2e8b47; background: #e6f3e6; }
 .sheet .recall-choices label[data-result=wrong] { border-color: #b3402a; background: #f9e7e1; }
 .exam-text { font-size: 1.15rem; line-height: 1.9; overflow-wrap: anywhere; }
+.exam-notes ol { list-style: decimal; padding-left: 1.6rem; }
+.exam-notes li { padding: .7rem .25rem; border-top: 1px solid var(--study-border); overflow-wrap: anywhere; }
+.exam-notes li div { color: #505c4d; font-size: .95rem; }
+.exam-notes li[data-keyed=true] { background: #eaf3e6; }
 .sheet-question .objective-label { padding-right: 2.5rem; }
 .sheet-bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .7rem 0; background: #fffdf8; border-bottom: 1px solid var(--study-border); }
 .sheet-bar progress { flex: 1; min-width: 7rem; accent-color: #2e8b47; }

@@ -16,7 +16,7 @@ import { RecallMode, RecallAnswer, StudyExamples } from '@/components/active-rec
 import { ContrastQuiz } from '@/components/contrast-quiz';
 import { comparisonRounds } from '@/lib/contrast';
 import { ExamQuestions } from '@/components/exam-questions';
-import type { ExamQuestion } from '@/lib/exam';
+import { optionNotes, type ExamQuestion } from '@/lib/exam';
 import { LOCAL_USER_ID, studyStatus } from '@/lib/server/review/service.mjs';
 import { savedContexts } from '@/lib/server/generation/service.mjs';
 import { kanjiReferencePayloads, loadWaniKaniReference, storedWaniKaniReference, storedWaniKaniUrl } from '@/lib/server/content/wanikani-mnemonics';
@@ -40,7 +40,17 @@ export default async function Detail({params}: {params: Promise<{kind: string; i
   const otherReferences = item.contentLinks.filter(({content}) => content.id !== english?.id && !isTamilExplanation(content));
   const isExam=({content}: (typeof otherReferences)[number]) => object(content.payloadJson).kind === 'pastExamQuestion';
   const questions=otherReferences.filter(link => link.content.kind==='question' && !isExam(link));
-  const exam=(role: string) => otherReferences.filter(link => link.role===role && isExam(link)).map(({content}) => content.payloadJson as unknown as ExamQuestion).sort((a,b) => b.examId.localeCompare(a.examId));
+  const examLinks = otherReferences.filter(isExam);
+  const explanations = examLinks.length ? await db.content.findMany({
+    where: { parentContentId: { in: examLinks.map(l=>l.content.id) }, kind:'explanation', origin:'generated',
+      status:'draft', successor:null, payloadJson:{path:['kind'],equals:'pastExamOptionNotes'} },
+    select: {parentContentId:true, payloadJson:true},
+  }) : [];
+  const exam=(role: string) => examLinks.filter(link => link.role===role).map(({content}) => {
+    const q = content.payloadJson as unknown as ExamQuestion;
+    const child = explanations.find(e=>e.parentContentId===content.id);
+    return {...q, notes:optionNotes(q,content.revision,child?.payloadJson)};
+  }).sort((a,b) => b.examId.localeCompare(a.examId));
   // Highlights must use the English meaning actually shown (book or approved supplement), not the raw book field.
   const shownMeanings=item.kanji?resolveKanjiMeanings(contents,item.kanji.meaningsJson).meanings.flatMap(m=>m.split(/[\/;,]/).map(x=>x.trim()).filter(x=>/^[A-Za-z][A-Za-z' -]*$/.test(x))):undefined;
   // Unresolved drafts still feed sentence supplements inside referencePresentation, but are never shown as their own boxes.

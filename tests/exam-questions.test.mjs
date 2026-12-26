@@ -1,7 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { examRecords, loadExamQuestions } from '../scripts/load-exam-questions.mjs';
-import { completed } from '../src/lib/exam.ts';
+import { completed, optionNotes } from '../src/lib/exam.ts';
+
+test('exam explanations require a complete matching draft and answer key', () => {
+  const [a] = examRecords(rows);
+  const notes = a.payload.options.map(meaning => ({meaning,reason:'example'}));
+  const payload = {examId:'a',revision:1,answer:2,notes};
+  assert.deepEqual(optionNotes(a.payload,1,payload),notes);
+  for (const change of [{revision:2},{answer:1},{examId:'b'},{notes:notes.slice(1)},{notes:[null,...notes.slice(1)]}]) {
+    assert.equal(optionNotes(a.payload,1,{...payload,...change}),undefined);
+  }
+});
 
 const base = { sitting: '2099-07', options: ['あ', 'い', 'う', 'え'], tests: [], wrongOptionPoints: [] };
 const rows = [
