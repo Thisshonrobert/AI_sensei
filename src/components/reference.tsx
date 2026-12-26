@@ -1,3 +1,4 @@
+import { GrammarSentence } from './grammar-example';
 import Link from 'next/link';
 import type { Prisma } from '@prisma/client';
 import type { CatalogContent, CatalogItem, Citation } from '@/lib/server/content/catalog';
@@ -52,7 +53,7 @@ function EvidenceRecord({citation:c}:{citation:Citation}) {
     </>}
   </div>;
 }
-export async function ContentBlock({content,targetMeanings,meaningSupplement,displayReading,grammarExample=false,showEvidence=true,showMnemonic=true,showRadicals=true}: {content: CatalogContent;targetMeanings?:Prisma.JsonValue;meaningSupplement?:CatalogContent|null;displayReading?:string;grammarExample?:boolean;showEvidence?:boolean;showMnemonic?:boolean;showRadicals?:boolean}) {
+export async function ContentBlock({content,targetMeanings,meaningSupplement,displayReading,grammarExample,showEvidence=true,showMnemonic=true,showRadicals=true}: {content: CatalogContent;targetMeanings?:Prisma.JsonValue;meaningSupplement?:CatalogContent|null;displayReading?:string;grammarExample?:string;showEvidence?:boolean;showMnemonic?:boolean;showRadicals?:boolean}) {
   const p = object(content.payloadJson);
   const dictionary = content.origin === 'user' && content.sourceEntries.some(c => c.source.sourceType === 'dictionary');
   const uncertainty = text(p.uncertainty);
@@ -69,7 +70,7 @@ export async function ContentBlock({content,targetMeanings,meaningSupplement,dis
   return <article data-content-id={content.id} className={`content-block ${wordExample ? 'word-example' : ''} ${content.status === 'draft' ? 'draft' : ''}`}>
     <div className="flex flex-wrap gap-2 items-center">{content.origin === 'generated' && <Origin origin={content.origin}/>} {p.addedBy === 'AI' && <span className="badge generated" data-ai-addition>Added by AI</span>}{(content.successor || deferred || content.status === 'draft') && <span className="status">{content.successor ? `Historical revision ${content.revision} · superseded` : deferred ? 'Reference only · connections deferred' : 'Unresolved draft · reference only'}</span>}</div>
     {deferred ? <p className="notice" data-question-deferral>{questionReview.sourceAnswerTextVerified === true ? 'Answer text checked by you. ' : 'Source answer text not yet checked. '}Grammar connections intentionally deferred. Reference only; excluded from scored and scheduled use.</p> : content.kind === 'question' && (p.answerVerified !== true || p.targetsVerified !== true) && <p className="notice">Answer key and grammar targets are unresolved. This question is excluded from scored use.</p>}
-    {japanese && <p className={spaced ? 'japanese sentence grammar-example' : 'japanese sentence'} lang="ja">{spaced?.japanese ?? japanese}</p>}
+    {spaced && grammarExample ? <GrammarSentence pattern={grammarExample} sentence={spaced.japanese}/> : japanese && <p className="japanese sentence" lang="ja">{japanese}</p>}
     {p.fieldPath && content.status === 'draft' && <p className="field-label">Supplement to {text(p.fieldPath)}</p>}
     {reading && <p lang="ja" className={spaced ? 'reading grammar-example' : 'reading'}>{spaced?.reading ?? reading}</p>}
     {p.translation && <p>{text(p.translation)}</p>}

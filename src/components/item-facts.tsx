@@ -1,3 +1,4 @@
+import { GrammarSentence } from './grammar-example';
 import type { Prisma } from '@prisma/client';
 import { VocabularyComponents } from './vocabulary-components';
 import type { itemDetail } from '@/lib/server/content/catalog';
@@ -32,7 +33,7 @@ function TamilExplanation({item}:{item:DetailItem}) {
     {text(meaning.tanglish) && <div className="muted" lang="ta-Latn">{text(meaning.tanglish)}</div>}
     {text(p.nuance) ? <p lang="ta">{text(p.nuance)}</p> : <p>{text(p.note)}</p>}
     {text(example.japanese) && <div className="tamil-example">
-      <div lang="ja" className="japanese sentence grammar-example">{text(example.japanese)}</div>
+      <GrammarSentence pattern={item.grammar!.pattern} sentence={text(example.japanese)}/>
       <div lang="ta">{text(example.tamil)}</div>
     </div>}
   </dd></div>;

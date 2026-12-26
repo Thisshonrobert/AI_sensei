@@ -168,6 +168,8 @@ input::placeholder, textarea::placeholder { color: #626959; opacity: 1; }
 [data-tamil-cue] { font-size: 1.25rem; color: #2f503b; }
 .tamil-example { border-inline-start: 3px solid #a8b89d; padding-inline-start: 1rem; }
 .grammar-example { word-spacing: .28em; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
+.grammar-example mark { color: #573609; background: #ffe49a; border-bottom: 2px solid #a86d15; border-radius: .15em; }
+.tamil-example .grammar-example { margin: 0; }
 .word-example { border: 2px solid #899b85; border-radius: 18px; text-align: center; padding: clamp(1.5rem, 4vw, 2.5rem); box-shadow: 0 3px 10px #253b2710; }
 .word-example > .japanese { font-size: clamp(2.5rem, 6vw, 3.25rem); font-weight: 600; line-height: 1.5; margin-block: .25rem .8rem; overflow-wrap: anywhere; }
 .word-example > .reading { color: #344a38; font-size: 1.35rem; font-weight: 500; }

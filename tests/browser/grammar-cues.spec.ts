@@ -20,6 +20,9 @@ test('Tamil grammar cues distinguish patterns, respect recall and wrap on mobile
   await expect(page.locator('[data-tamil-explanation] .grammar-example')).toBeVisible();
   const examples = page.locator('[data-content-id] .grammar-example');
   await expect(examples.first()).toBeVisible();
+  await expect(page.locator('.tamil-example mark')).toBeVisible();
+  await expect(page.locator('[data-content-id] .grammar-example mark').first()).toBeVisible();
+  await expect(page.locator('.reading mark')).toHaveCount(0);
   expect(await examples.evaluateAll(nodes => nodes.length >= 2 && nodes.every(n=>n.textContent?.includes(' ')))).toBe(true);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
