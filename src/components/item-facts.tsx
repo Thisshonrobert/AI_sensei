@@ -28,15 +28,19 @@ function TamilExplanation({item}:{item:DetailItem}) {
   const content=item.contentLinks.find(({content})=>isTamilExplanation(content))?.content;
   if(!content)return null;
   const p=object(content.payloadJson), meaning=object(p.meaning ?? null), example=object(p.example ?? null);
-  return <div className="fact" data-tamil-explanation><dt>Tamil explanation<br/><span className="badge generated" data-ai-addition>Added by AI</span></dt><dd>
+  return <><div className="fact"><dt>English explanation</dt><dd><Origin origin={content.origin}/>
+    {text(meaning.english) && <div lang="en"><strong data-english-cue>{text(meaning.english)}</strong></div>}
+    {text(p.note) && <p lang="en">{text(p.note)}</p>}
+  </dd></div>
+  <div className="fact" data-tamil-explanation><dt>Tamil explanation<br/><span className="badge generated" data-ai-addition>Added by AI</span></dt><dd>
     <strong lang="ta" data-tamil-cue>{text(meaning.tamil)}</strong>
-    {text(meaning.tanglish) && <div className="muted" lang="ta-Latn">{text(meaning.tanglish)}</div>}
-    {text(p.nuance) ? <p lang="ta">{text(p.nuance)}</p> : <p>{text(p.note)}</p>}
+    {text(p.nuance) && <p lang="ta">{text(p.nuance)}</p>}
     {text(example.japanese) && <div className="tamil-example">
       <GrammarSentence pattern={item.grammar!.pattern} sentence={text(example.japanese)}/>
+      {text(example.english) && <div lang="en">{text(example.english)}</div>}
       <div lang="ta">{text(example.tamil)}</div>
     </div>}
-  </dd></div>;
+  </dd></div></>;
 }
 export function ItemFacts({item,primaryKanjiMeaning}:{item:DetailItem;primaryKanjiMeaning?:string}) {
   const v=item.vocabulary,k=item.kanji,g=item.grammar;
@@ -49,7 +53,7 @@ export function ItemFacts({item,primaryKanjiMeaning}:{item:DetailItem;primaryKan
       {k && <>{primaryKanjiMeaning ? <div className="fact" data-kanji-meanings data-meaning-source="wanikani"><dt>Primary meaning</dt><dd>{primaryKanjiMeaning}{' '}<span className="badge">WaniKani</span></dd></div> : <KanjiMeanings item={item}/>}<Fact label="On’yomi" value={text(k.onReadingsJson)}/><Fact label="Kun’yomi" value={text(k.kunReadingsJson)}/></>}
       {g && <><TamilExplanation item={item}/>
         {g.explanationJa && <Fact label="Japanese explanation" value={g.explanationJa}/>}
-        {g.explanationEn ? <Fact label="English explanation" value={g.explanationEn}/> : english ? <div className="fact" data-english-explanation><dt>English explanation</dt><dd><Origin origin={english.origin}/><p data-explanation-text>{text(object(english.payloadJson).translation)}</p></dd></div> : <Fact label="English explanation" value=""/>}
+        {g.explanationEn ? <Fact label="Additional English explanation" value={g.explanationEn}/> : english && <div className="fact" data-english-explanation><dt>Additional English explanation</dt><dd><Origin origin={english.origin}/><p data-explanation-text>{text(object(english.payloadJson).translation)}</p></dd></div>}
         <Fact label="Formation" value={Array.isArray(g.formationRulesJson) ? g.formationRulesJson.map(r => text(object(r).sourceWording) || text(object(r).label)).filter(Boolean).join('\n') : ''}/>
       </>}
     </dl>

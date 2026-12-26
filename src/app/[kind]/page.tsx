@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { listItems, listKanjiMeanings, listTamilCues, studiedIds } from '@/lib/server/content/catalog';
+import { listItems, listKanjiMeanings, listGrammarCues, studiedIds } from '@/lib/server/content/catalog';
 import { LOCAL_USER_ID } from '@/lib/server/review/service.mjs';
 import { parseKind, titles } from '@/lib/server/content/catalog-input';
 import { ItemLink, Pagination, name } from '@/components/reference';
@@ -11,7 +11,7 @@ export default async function Catalog({params, searchParams}: {params: Promise<{
   const result = await listItems(kind, await searchParams);
   const ids = result.items.map(item => item.id);
   const [meanings, studied] = await Promise.all([
-    kind === 'grammar' ? listTamilCues(ids) : listKanjiMeanings(result.items),
+    kind === 'grammar' ? listGrammarCues(ids) : listKanjiMeanings(result.items),
     studiedIds(LOCAL_USER_ID, ids),
   ]);
   const firstCard=(result.page-1)*50+1;

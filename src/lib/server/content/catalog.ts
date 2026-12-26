@@ -35,16 +35,16 @@ export async function listKanjiMeanings(items: readonly { id: string; kanji: { m
   return new Map([...byItem].map(([itemId, contents]) => [itemId, resolveKanjiMeanings(contents, book.get(itemId)).text]));
 }
 
-export async function listTamilCues(ids: string[]) {
+export async function listGrammarCues(ids: string[]) {
   const rows = await db.contentItem.findMany({
     where: { itemId: { in: ids }, role: 'support', content: { kind: 'explanation', status: 'approved', successor: null,
       payloadJson: { path: ['kind'], equals: 'generatedTamilExplanation' } } },
     select: { itemId: true, content: { select: { payloadJson: true } } },
   });
-  const cues = new Map<string, string>();
+  const cues = new Map<string, {english: string; tamil: string}>();
   for (const { itemId, content } of rows) {
-    const cue = (content.payloadJson as { meaning?: { tamil?: unknown } })?.meaning?.tamil;
-    if (typeof cue === 'string' && cue.trim()) cues.set(itemId, cue);
+    const cue = (content.payloadJson as { meaning?: { tamil?: string; english?: string } })?.meaning;
+    if (cue?.tamil) cues.set(itemId, {english: cue.english || '', tamil: cue.tamil});
   }
   return cues;
 }
