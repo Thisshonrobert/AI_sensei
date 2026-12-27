@@ -15,8 +15,8 @@ import { MarkStudied } from '@/components/mark-studied';
 import { RecallMode, RecallAnswer, StudyExamples } from '@/components/active-recall';
 import { ContrastQuiz } from '@/components/contrast-quiz';
 import { comparisonRounds } from '@/lib/contrast';
-import { ExamQuestions } from '@/components/exam-questions';
-import { optionNotes, type ExamQuestion } from '@/lib/exam';
+import { ExamQuestions, GeneratedPractice } from '@/components/exam-questions';
+import { generatedPractice, optionNotes, type ExamQuestion } from '@/lib/exam';
 import { LOCAL_USER_ID, studyStatus } from '@/lib/server/review/service.mjs';
 import { savedContexts } from '@/lib/server/generation/service.mjs';
 import { kanjiReferencePayloads, loadWaniKaniReference, storedWaniKaniReference, storedWaniKaniUrl } from '@/lib/server/content/wanikani-mnemonics';
@@ -39,7 +39,11 @@ export default async function Detail({params}: {params: Promise<{kind: string; i
   const english = item.contentLinks.find(({content}) => content.kind === 'explanation' && content.status === 'approved' && object(content.payloadJson).kind === 'generatedEnglishExplanation')?.content;
   const otherReferences = item.contentLinks.filter(({content}) => content.id !== english?.id && !isTamilExplanation(content));
   const isExam=({content}: (typeof otherReferences)[number]) => object(content.payloadJson).kind === 'pastExamQuestion';
-  const questions=otherReferences.filter(link => link.content.kind==='question' && !isExam(link));
+  const isPractice=({content}: (typeof otherReferences)[number]) => object(content.payloadJson).kind === 'generatedGrammarPractice';
+  const practice = item.grammar ? otherReferences.filter(isPractice)
+    .filter(({content:c}) => c.kind==='question' && c.origin==='generated' && c.status==='draft')
+    .map(({content}) => generatedPractice(content.payloadJson)).find(q => q !== undefined) : undefined;
+  const questions=otherReferences.filter(link => link.content.kind==='question' && !isExam(link) && !isPractice(link));
   const examLinks = otherReferences.filter(isExam);
   const explanations = examLinks.length ? await db.content.findMany({
     where: { parentContentId: { in: examLinks.map(l=>l.content.id) }, kind:'explanation', origin:'generated',
@@ -75,6 +79,7 @@ export default async function Detail({params}: {params: Promise<{kind: string; i
       block: <ContentBlock content={content} grammarExample={item.grammar?.pattern} targetMeanings={shownMeanings} meaningSupplement={supplement} displayReading={reading} showEvidence={false} showMnemonic={!mnemonic && (!item.kanji || content.status !== 'approved' || !!content.successor)} showRadicals={!item.kanji}/>
     }))}/> : <p className="empty">No examples supplied.</p>}{item.contentLinks.length===120 && <p className="notice">Showing the first 120 linked references. Browse sources for more.</p>}</section>
     <ExamQuestions tested={exam('target')} mentioned={exam('mention')}/>
+    {practice && <GeneratedPractice key={practice.examId} question={practice}/>}
     {questions.length>0 && <details><summary>Reference questions · {questions.length}</summary>{questions.map(({content}) => <ContentBlock key={content.id} content={content} showEvidence={false}/>)}</details>}
     <Dictionary itemId={id}/>
     </RecallAnswer>

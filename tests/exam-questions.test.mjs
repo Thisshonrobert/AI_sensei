@@ -1,7 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { examRecords, loadExamQuestions } from '../scripts/load-exam-questions.mjs';
-import { completed, optionNotes } from '../src/lib/exam.ts';
+import { completed, generatedPractice, optionNotes } from '../src/lib/exam.ts';
+
+test('generated practice requires one blank, four distinct choices and complete explanations', () => {
+  const options = ['あ','い','う','え'];
+  const p = {kind:'generatedGrammarPractice', examId:'practice', question:'前（ ）後', options,
+    answer:3, notes:options.map(meaning=>({meaning,reason:'reason'}))};
+  assert.deepEqual(completed(generatedPractice(p)), {before:'前',filled:'う',after:'後'});
+  for (const change of [{kind:'pastExamQuestion'},{question:'前後'},{answer:5},{answer:0},
+    {notes:p.notes.slice(1)},{options:['あ','い','う','う']},{question:'（ ）（ ）'}]) {
+    assert.equal(generatedPractice({...p,...change}),undefined);
+  }
+});
 
 test('exam explanations require a complete matching draft and answer key', () => {
   const [a] = examRecords(rows);

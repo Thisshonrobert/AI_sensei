@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { completed, type ExamQuestion } from '@/lib/exam';
 import { Mark } from './review';
 
-function Question({ question }: { question: ExamQuestion }) {
+function Question({ question, generated = false }: { question: ExamQuestion; generated?: boolean }) {
   const [choice, setChoice] = useState(0), [checked, setChecked] = useState(false);
   const { examId, sitting, number, section, options, answer, sourceNote } = question;
   const full = completed(question);
   return <li className="sheet-question" data-testid="exam-question" data-result={checked ? (choice === answer ? 'correct' : 'wrong') : undefined}>
     <form onSubmit={e => { e.preventDefault(); if (choice) setChecked(true); }}>
       {checked && <Mark correct={choice === answer}/>}
-      <p className="objective-label">{sitting.replace('-', '年')}月 · 問題{section} · Question {number}</p>
+      <p className="objective-label">{generated ? 'AI-generated · N2 practice' : `${sitting.replace('-', '年')}月 · 問題${section} · Question ${number}`}</p>
       {question.passage && <p className="japanese exam-text" lang="ja">{question.passage}</p>}
       {question.question && <p className="japanese exam-text" lang="ja">{question.question}</p>}
       <fieldset className="recall-choices" disabled={checked}>
@@ -41,6 +41,14 @@ function Question({ question }: { question: ExamQuestion }) {
       </>}</div>
     </form>
   </li>;
+}
+
+export function GeneratedPractice({question}: {question: ExamQuestion}) {
+  return <section aria-label="AI-generated practice">
+    <h2>AI-generated practice</h2>
+    <p className="muted">Original JLPT N2-style question. Your answer here is not saved.</p>
+    <ol className="sheet"><Question question={question} generated/></ol>
+  </section>;
 }
 
 export function ExamQuestions({ tested, mentioned }: { tested: ExamQuestion[]; mentioned: ExamQuestion[] }) {
